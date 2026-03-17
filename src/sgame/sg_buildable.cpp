@@ -1,4 +1,4 @@
-/*
+﻿/*
 ===========================================================================
 
 Unvanquished GPL Source Code
@@ -35,91 +35,92 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "sg_cm_world.h"
 
 /**
- * @return Whether the means of death allow for an under-attack warning.
+ * return Whether the means of death allow for an under-attack warning.
  */
 bool G_IsWarnableMOD(meansOfDeath_t mod) {
 	switch (mod) {
-		case MOD_TRIGGER_HURT:
-		case MOD_DECONSTRUCT:
-		case MOD_REPLACE:
-		case MOD_BUILDLOG_REVERT:
-		case MOD_SUICIDE:
-			return false;
+	case MOD_TRIGGER_HURT:
+	case MOD_DECONSTRUCT:
+	case MOD_REPLACE:
+	case MOD_BUILDLOG_REVERT:
+	case MOD_SUICIDE:
+		return false;
 
-		default:
-			return true;
+	default:
+		return true;
 	}
 }
 
-static gentity_t *FindBuildable(buildable_t buildable) {
+static gentity_t* FindBuildable(buildable_t buildable) {
 	gentity_t* found = nullptr;
 
 	ForEntities<BuildableComponent>([&](Entity& entity, BuildableComponent&) {
 		if (entity.oldEnt->s.modelindex == buildable) {
 			found = entity.oldEnt;
 		}
-	});
+		});
 
 	return found;
 }
 
 template<typename Component>
-static gentity_t *LookUpMainBuildable(bool requireActive)
+static gentity_t* LookUpMainBuildable(bool requireActive)
 {
-	gentity_t *answer = nullptr;
+	gentity_t* answer = nullptr;
 	ForEntities<Component>([&](Entity& entity, Component&) {
 		if (!requireActive ||
-		    entity.Get<BuildableComponent>()->GetState() == BuildableComponent::CONSTRUCTED)
+			entity.Get<BuildableComponent>()->GetState() == BuildableComponent::CONSTRUCTED)
 		{
 			answer = entity.oldEnt;
 		}
-	});
+		});
 	return answer;
 }
 
-gentity_t *G_Overmind() {
+gentity_t* G_Overmind() {
 	return LookUpMainBuildable<OvermindComponent>(false);
 }
 
-gentity_t *G_ActiveOvermind() {
+gentity_t* G_ActiveOvermind() {
 	return LookUpMainBuildable<OvermindComponent>(true);
 }
 
-gentity_t *G_Reactor() {
+gentity_t* G_Reactor() {
 	return LookUpMainBuildable<ReactorComponent>(false);
 }
 
-gentity_t *G_ActiveReactor() {
+gentity_t* G_ActiveReactor() {
 	return LookUpMainBuildable<ReactorComponent>(true);
 }
 
-gentity_t *G_MainBuildable(team_t team) {
+gentity_t* G_MainBuildable(team_t team) {
 	switch (team) {
-		case TEAM_ALIENS: return G_Overmind();
-		case TEAM_HUMANS: return G_Reactor();
-		default:          return nullptr;
+	case TEAM_ALIENS: return G_Overmind();
+	case TEAM_HUMANS: return G_Reactor();
+	default:          return nullptr;
 	}
 }
 
-gentity_t *G_ActiveMainBuildable(team_t team) {
+gentity_t* G_ActiveMainBuildable(team_t team) {
 	switch (team) {
-		case TEAM_ALIENS: return G_ActiveOvermind();
-		case TEAM_HUMANS: return G_ActiveReactor();
-		default:          return nullptr;
+	case TEAM_ALIENS: return G_ActiveOvermind();
+	case TEAM_HUMANS: return G_ActiveReactor();
+	default:          return nullptr;
 	}
 }
 
 /**
- * @return The distance of an entity to its own base or a huge value if the base is not found.
+ * return The distance of an entity to its own base or a huge value if the base is not found
  *
  * Please keep it in sync with CG_DistanceToBase
  */
-float G_DistanceToBase(gentity_t *self) {
-	gentity_t *mainBuilding = G_MainBuildable(G_Team(self));
+float G_DistanceToBase(gentity_t* self) {
+	gentity_t* mainBuilding = G_MainBuildable(G_Team(self));
 
 	if (mainBuilding) {
 		return G_Distance(self, mainBuilding);
-	} else {
+	}
+	else {
 		return 1E+37;
 	}
 }
@@ -127,11 +128,11 @@ float G_DistanceToBase(gentity_t *self) {
 #define INSIDE_BASE_MAX_DISTANCE 1000.0f
 
 /**
- * @return Whether an entity is inside its own main base.
- * @todo Use base clustering.
+ * return Whether an entity is inside its own main base
+ * todo Use base clustering
  */
-bool G_InsideBase(gentity_t *self) {
-	gentity_t *mainBuilding = G_MainBuildable(G_Team(self));
+bool G_InsideBase(gentity_t* self) {
+	gentity_t* mainBuilding = G_MainBuildable(G_Team(self));
 
 	if (G_DistanceToBase(self) >= INSIDE_BASE_MAX_DISTANCE) {
 		return false;
@@ -140,32 +141,32 @@ bool G_InsideBase(gentity_t *self) {
 	return trap_InPVSIgnorePortals(self->s.origin, mainBuilding->s.origin);
 }
 
-bool G_DretchCanDamageEntity( const gentity_t *ent )
+bool G_DretchCanDamageEntity(const gentity_t* ent)
 {
 	switch (ent->s.eType)
 	{
-		case entityType_t::ET_PLAYER:
-		case entityType_t::ET_MOVER:
-			return true;
-		case entityType_t::ET_BUILDABLE:
-			// dretches can only bite buildables in construction or turrets
-			return !ent->spawned || BG_Buildable( ent->s.modelindex )->dretchAttackable;
-		default:
-			ASSERT_UNREACHABLE();
+	case entityType_t::ET_PLAYER:
+	case entityType_t::ET_MOVER:
+		return true;
+	case entityType_t::ET_BUILDABLE:
+		// dretches can only bite buildables in construction or turrets
+		return !ent->spawned || BG_Buildable(ent->s.modelindex)->dretchAttackable;
+	default:
+		ASSERT_UNREACHABLE();
 	}
 }
 
 /**
- * @brief Triggers client side buildable animation.
+ * brief Triggers client side buildable animation
  */
-void G_SetBuildableAnim(gentity_t *ent, buildableAnimNumber_t animation, bool force) {
+void G_SetBuildableAnim(gentity_t* ent, buildableAnimNumber_t animation, bool force) {
 	int newAnimation = (int)animation;
 
 	newAnimation |= (ent->s.legsAnim & ANIM_TOGGLEBIT);
 
 	if (force) newAnimation |= ANIM_FORCEBIT;
 
-	// Don't flip the toggle bit more than once per frame.
+	// Don't flip the toggle bit more than once per frame
 	if (ent->animTime != level.time) {
 		ent->animTime = level.time;
 		newAnimation ^= ANIM_TOGGLEBIT;
@@ -175,55 +176,55 @@ void G_SetBuildableAnim(gentity_t *ent, buildableAnimNumber_t animation, bool fo
 }
 
 /**
- * @brief Sets the client side buildable idle animation.
+ *briefSets the client side buildable idle animation
  */
-void G_SetIdleBuildableAnim(gentity_t *ent, buildableAnimNumber_t animation) {
+void G_SetIdleBuildableAnim(gentity_t* ent, buildableAnimNumber_t animation) {
 	ent->s.torsoAnim = animation;
 }
 
-void ABarricade_Shrink( gentity_t *self, bool shrink )
+void ABarricade_Shrink(gentity_t* self, bool shrink)
 {
-	if ( !self->spawned || Entities::IsDead( self ) )
+	if (!self->spawned || Entities::IsDead(self))
 	{
 		shrink = true;
 	}
 
-	if ( shrink && self->shrunkTime )
+	if (shrink && self->shrunkTime)
 	{
 		int anim;
 
 		// We need to make sure that the animation has been set to shrunk mode
 		// because we start out shrunk but with the construct animation when built
 		self->shrunkTime = level.time;
-		anim = self->s.torsoAnim & ~( ANIM_FORCEBIT | ANIM_TOGGLEBIT );
+		anim = self->s.torsoAnim & ~(ANIM_FORCEBIT | ANIM_TOGGLEBIT);
 
-		if ( self->spawned && Entities::IsAlive( self ) && anim != BANIM_IDLE_UNPOWERED )
+		if (self->spawned && Entities::IsAlive(self) && anim != BANIM_IDLE_UNPOWERED)
 		{
-			G_SetIdleBuildableAnim( self, BANIM_IDLE_UNPOWERED );
-			G_SetBuildableAnim( self, BANIM_POWERDOWN, true );
+			G_SetIdleBuildableAnim(self, BANIM_IDLE_UNPOWERED);
+			G_SetBuildableAnim(self, BANIM_POWERDOWN, true);
 		}
 
 		return;
 	}
 
-	if ( !shrink && ( !self->shrunkTime ||
-	                  level.time < self->shrunkTime + BARRICADE_SHRINKTIMEOUT ) )
+	if (!shrink && (!self->shrunkTime ||
+		level.time < self->shrunkTime + BARRICADE_SHRINKTIMEOUT))
 	{
 		return;
 	}
 
-	BG_BuildableBoundingBox( BA_A_BARRICADE, self->r.mins, self->r.maxs );
+	BG_BuildableBoundingBox(BA_A_BARRICADE, self->r.mins, self->r.maxs);
 
-	if ( shrink )
+	if (shrink)
 	{
-		self->r.maxs[ 2 ] = ( int )( self->r.maxs[ 2 ] * BARRICADE_SHRINKPROP );
+		self->r.maxs[2] = (int)(self->r.maxs[2] * BARRICADE_SHRINKPROP);
 		self->shrunkTime = level.time;
 
 		// shrink animation
-		if ( self->spawned && Entities::IsAlive( self ) )
+		if (self->spawned && Entities::IsAlive(self))
 		{
-			G_SetBuildableAnim( self, BANIM_POWERDOWN, true );
-			G_SetIdleBuildableAnim( self, BANIM_IDLE_UNPOWERED );
+			G_SetBuildableAnim(self, BANIM_POWERDOWN, true);
+			G_SetIdleBuildableAnim(self, BANIM_IDLE_UNPOWERED);
 		}
 	}
 	else
@@ -231,146 +232,196 @@ void ABarricade_Shrink( gentity_t *self, bool shrink )
 		trace_t tr;
 		int     anim;
 
-		trap_Trace( &tr, self->s.origin, self->r.mins, self->r.maxs,
-		            self->s.origin, self->num(), MASK_PLAYERSOLID, 0 );
+		trap_Trace(&tr, self->s.origin, self->r.mins, self->r.maxs,
+			self->s.origin, self->num(), MASK_PLAYERSOLID, 0);
 
-		if ( tr.startsolid || tr.fraction < 1.0f )
+		if (tr.startsolid || tr.fraction < 1.0f)
 		{
-			self->r.maxs[ 2 ] = ( int )( self->r.maxs[ 2 ] * BARRICADE_SHRINKPROP );
+			self->r.maxs[2] = (int)(self->r.maxs[2] * BARRICADE_SHRINKPROP);
 			return;
 		}
 
 		self->shrunkTime = 0;
 
 		// unshrink animation
-		anim = self->s.legsAnim & ~( ANIM_FORCEBIT | ANIM_TOGGLEBIT );
+		anim = self->s.legsAnim & ~(ANIM_FORCEBIT | ANIM_TOGGLEBIT);
 
-		if ( self->spawned && Entities::IsAlive( self ) && anim != BANIM_CONSTRUCT && anim != BANIM_POWERUP )
+		if (self->spawned && Entities::IsAlive(self) && anim != BANIM_CONSTRUCT && anim != BANIM_POWERUP)
 		{
-			G_SetBuildableAnim( self, BANIM_POWERUP, true );
-			G_SetIdleBuildableAnim( self, BANIM_IDLE1 );
+			G_SetBuildableAnim(self, BANIM_POWERUP, true);
+			G_SetIdleBuildableAnim(self, BANIM_IDLE1);
 		}
 	}
 
 	// a change in size requires a relink
-	if ( self->spawned )
+	if (self->spawned)
 	{
-		trap_LinkEntity( self );
+		trap_LinkEntity(self);
 	}
 }
 
-static void ABarricade_Think( gentity_t *self )
+static void ABarricade_Think(gentity_t* self)
 {
 	self->nextthink = level.time + 1000;
 
 	// Shrink if unpowered
-	ABarricade_Shrink( self, !self->powered );
+	ABarricade_Shrink(self, !self->powered);
 }
 
-static void ABarricade_Touch( gentity_t *self, gentity_t *other )
+static void ABarricade_Touch(gentity_t* self, gentity_t* other)
 {
-	gclient_t *client = other->client;
+	gclient_t* client = other->client;
 	int       client_z, min_z;
 
-	if ( !client || client->pers.team != TEAM_ALIENS )
+	if (!client || client->pers.team != TEAM_ALIENS)
 	{
 		return;
 	}
 
-	// Client must be high enough to pass over.
-	client_z = other->s.origin[ 2 ] + other->r.mins[ 2 ];
-	min_z = self->s.origin[ 2 ] - STEPSIZE +
-	        ( int )( self->r.maxs[ 2 ] * BARRICADE_SHRINKPROP );
+	// Client must be high enough to pass over
+	client_z = other->s.origin[2] + other->r.mins[2];
+	min_z = self->s.origin[2] - STEPSIZE +
+		(int)(self->r.maxs[2] * BARRICADE_SHRINKPROP);
 
-	if ( client_z < min_z )
+	if (client_z < min_z)
 	{
 		return;
 	}
 
-	ABarricade_Shrink( self, true );
+	ABarricade_Shrink(self, true);
 }
 
-static void ABooster_Think( gentity_t *self )
+static void ABooster_Think(gentity_t* self)
 {
-	gentity_t *ent;
+	gentity_t* ent;
 	bool  playHealingEffect = false;
 
 	self->nextthink = level.time + BOOST_REPEAT_ANIM / 4;
 
 	// check if there is a closeby alien that used this booster for healing recently
-	for ( ent = nullptr; ( ent = G_IterateEntitiesWithinRadius( ent, VEC2GLM( self->s.origin ), REGEN_BOOSTER_RANGE ) ); )
+	for (ent = nullptr; (ent = G_IterateEntitiesWithinRadius(ent, VEC2GLM(self->s.origin), REGEN_BOOSTER_RANGE)); )
 	{
-		if ( ent->boosterUsed == self && ent->boosterTime == level.previousTime )
+		if (ent->boosterUsed == self && ent->boosterTime == level.previousTime)
 		{
 			playHealingEffect = true;
 			break;
 		}
 	}
 
-	if ( playHealingEffect )
+	if (playHealingEffect)
 	{
-		if ( level.time > self->timestamp + BOOST_REPEAT_ANIM )
+		if (level.time > self->timestamp + BOOST_REPEAT_ANIM)
 		{
 			self->timestamp = level.time;
-			G_SetBuildableAnim( self, BANIM_ATTACK1, false );
-			G_AddEvent( self, EV_ALIEN_BOOSTER, DirToByte( self->s.origin2 ) );
+			G_SetBuildableAnim(self, BANIM_ATTACK1, false);
+			G_AddEvent(self, EV_ALIEN_BOOSTER, DirToByte(self->s.origin2));
 		}
 	}
 }
 
-static void ABooster_Touch( gentity_t *self, gentity_t *other )
+static void ABooster_Touch(gentity_t* self, gentity_t* other)
 {
-	gclient_t *client = other->client;
+	gclient_t* client = other->client;
 
-	if ( !self->spawned || !self->powered || Entities::IsDead( self ) )
+	if (!self->spawned || !self->powered || Entities::IsDead(self))
 	{
 		return;
 	}
 
-	if ( !client )
+	if (!client)
 	{
 		return;
 	}
 
-	if ( client->pers.team == TEAM_HUMANS )
+	if (client->pers.team == TEAM_HUMANS)
 	{
 		return;
 	}
 
-	if ( other->flags & FL_NOTARGET )
+	if (other->flags & FL_NOTARGET)
 	{
 		return; // notarget cancels even beneficial effects?
 	}
 
-	client->ps.stats[ STAT_STATE ] |= SS_BOOSTED;
-	client->ps.stats[ STAT_STATE ] |= SS_BOOSTEDNEW;
+	client->ps.stats[STAT_STATE] |= SS_BOOSTED;
+	client->ps.stats[STAT_STATE] |= SS_BOOSTEDNEW;
 	client->boostedTime = level.time;
 }
 
-static void HArmoury_Use( gentity_t *self, gentity_t*, gentity_t *activator )
+// Springboard: launches players upward on contact.
+static void HSpringboard_Touch(gentity_t* self, gentity_t* other)
 {
-	if ( !self->spawned )
+	gclient_t* client = other->client;
+
+	if (!self->spawned || Entities::IsDead(self))
+		return;
+
+	if (!client || client->ps.pm_type != PM_NORMAL)
+		return;
+
+	// Per-player cooldown so a player isn't bounced multiple times in one jump.
+	if (other->timestamp > level.time)
+		return;
+
+	other->timestamp = level.time + 800;
+	other->client->ps.velocity[2] = 800.0f;
+
+	// Cancel fall damage: clearing STAT_FALLDIST before event processing makes damage = 0
+	other->client->ps.stats[STAT_FALLDIST] = 0;
+
+	G_SetBuildableAnim(self, BANIM_ATTACK1, false);
+}
+
+// Spike trap: damages humans who step on it.
+static void SpikeTrap_Touch(gentity_t* self, gentity_t* other)
+{
+	gclient_t* client = other->client;
+
+	if (!self->spawned || Entities::IsDead(self))
+		return;
+
+	if (!client)
+		return;
+
+	if (client->pers.team != TEAM_HUMANS)
+		return;
+
+	if (other->flags & FL_NOTARGET)
+		return;
+
+	// Per-player cooldown: hit once every 800 ms.
+	if (other->timestamp > level.time)
+		return;
+
+	other->timestamp = level.time + 800;
+	other->Damage(40.0f, self, VEC2GLM(self->s.origin), Util::nullopt,
+	              DAMAGE_NO_LOCDAMAGE, MOD_ATUBE);
+}
+
+static void HArmoury_Use(gentity_t* self, gentity_t*, gentity_t* activator)
+{
+	if (!self->spawned)
 	{
 		return;
 	}
 
-	if ( activator->client->pers.team != TEAM_HUMANS )
+	if (activator->client->pers.team != TEAM_HUMANS)
 	{
 		return;
 	}
 
-	if ( !self->powered || Entities::IsDead(self) )
+	if (!self->powered || Entities::IsDead(self))
 	{
-		G_TriggerMenu( activator->num(), MN_H_NOTPOWERED );
+		G_TriggerMenu(activator->num(), MN_H_NOTPOWERED);
 		return;
 	}
 
-	G_TriggerMenu( activator->client->ps.clientNum, MN_H_ARMOURY );
+	G_TriggerMenu(activator->client->ps.clientNum, MN_H_ARMOURY);
 }
 
 /**
- * @brief Orders buildables that were pre-selected for power down to make good a budget deficit.
- * @todo Add const to parameters once there is a const variant of Entity::Get.
+ * brief Orders buildables that were pre-selected for power down to make good a budget deficit
+ * todo Add const to parameters once there is a const variant of Entity::Get
  */
 static bool CompareBuildablesForPowerSaving(Entity* a, Entity* b)
 {
@@ -380,23 +431,23 @@ static bool CompareBuildablesForPowerSaving(Entity* a, Entity* b)
 	const BuildableComponent* aC = a->Get<BuildableComponent>();
 	const BuildableComponent* bC = b->Get<BuildableComponent>();
 
-	// Prefer the marked buildable.
-	if ( aC->MarkedForDeconstruction() && !bC->MarkedForDeconstruction()) return true;
-	if (!aC->MarkedForDeconstruction() &&  bC->MarkedForDeconstruction()) return false;
+	// Prefer the marked buildable
+	if (aC->MarkedForDeconstruction() && !bC->MarkedForDeconstruction()) return true;
+	if (!aC->MarkedForDeconstruction() && bC->MarkedForDeconstruction()) return false;
 
-	// If both are marked, prefer the one marked last.
+	// If both are marked, prefer the one marked last
 	if (aC->MarkedForDeconstruction() && bC->MarkedForDeconstruction()) {
 		return (aC->GetMarkTime() > bC->GetMarkTime());
 	}
 
-	// Prefer the buildable further away from the base.
+	// Prefer the buildable further away from the base
 	// Note that this function is supposed to be used only when there is a base, since otherwise
-	// every structure that can shut down did so already.
+	// every structure that can shut down did so already
 	return (G_DistanceToBase(a->oldEnt) > G_DistanceToBase(b->oldEnt));
 }
 
 /**
- * @brief Set the power state of both team's buildables based on budget deficits.
+ * brief Set the power state of both team's buildables based on budget deficits
  */
 void G_UpdateBuildablePowerStates()
 {
@@ -411,7 +462,7 @@ void G_UpdateBuildablePowerStates()
 		ForEntities<BuildableComponent>([&](Entity& entity, BuildableComponent& buildableComponent) {
 			if (G_Team(entity.oldEnt) != team) return;
 
-			// Never shut down the main buildable or miners.
+			// Never shut down the main buildable or miners
 			if (entity.Get<MainBuildableComponent>()) return;
 			if (entity.Get<MiningComponent>()) return;
 
@@ -419,49 +470,51 @@ void G_UpdateBuildablePowerStates()
 			// TODO: Refer to a SpawnerComponent here.
 			if (entity.Get<TelenodeComponent>() || entity.Get<EggComponent>()) return;
 
-			// Power off all buildables if there is no main buildable.
+			// Power off all buildables if there is no main buildable
 			if (!activeMainBuildable) {
 				buildableComponent.SetPowerState(false);
 				return;
 			}
 
-			// In order to make good a deficit, don't shut down buildables that have no cost.
+			// In order to make good a deficit, don't shut down buildables that have no cost
 			if (BG_Buildable(entity.oldEnt->s.modelindex)->buildPoints <= 0) return;
 			if (!entity.oldEnt->powered) {
 				unpoweredBuildables.push_back(&entity);
 				unpoweredBuildableTotal += BG_Buildable(entity.oldEnt->s.modelindex)->buildPoints;
-			} else {
+			}
+			else {
 				poweredBuildables.push_back(&entity);
 			}
-		});
+			});
 
-		// If there is no active main buildable, all buildables that can shut down already did so.
+		// If there is no active main buildable, all buildables that can shut down already did so
 		if (!activeMainBuildable) continue;
 
-		// Positive deficit means that we are over, and negative means we have a surplus.
+		// Positive deficit means that we are over, and negative means we have a surplus
 		int deficit = level.team[team].spentBudget - (int)level.team[team].totalBudget - unpoweredBuildableTotal;
 
-		// Exactly at our limit. Nothing else to do.
+		// Exactly at our limit. Nothing else to do
 		if (deficit == 0) continue;
 
-		// We have surplus bp, but nothing else to power on, so we're done here.
+		// We have surplus bp, but nothing else to power on, so we're done here
 		if (deficit < 0 && unpoweredBuildables.empty()) continue;
 
-		// Uh oh...start powering stuff down.
+		// Uh oh...start powering stuff down
 		if (deficit > 0) {
 			std::sort(poweredBuildables.begin(), poweredBuildables.end(), CompareBuildablesForPowerSaving);
-			for(Entity* entity : poweredBuildables) {
+			for (Entity* entity : poweredBuildables) {
 				entity->Get<BuildableComponent>()->SetPowerState(false);
 
-				// Dying buildables have already substracted their share from the spent budget pool.
+				// Dying buildables have already substracted their share from the spent budget pool
 				if (entity->Get<HealthComponent>()->Alive()) {
 					deficit -= BG_Buildable(entity->oldEnt->s.modelindex)->buildPoints;
 				}
 
 				if (deficit <= 0) break;
 			}
-		} else if (deficit < 0) {
-			// Make our deficit positive for ease of calculation.
+		}
+		else if (deficit < 0) {
+			// Make our deficit positive for ease of calculation
 			int surplus = -deficit;
 			std::sort(unpoweredBuildables.begin(), unpoweredBuildables.end(), CompareBuildablesForPowerSaving);
 			for (auto it = unpoweredBuildables.rbegin(); it != unpoweredBuildables.rend(); ++it) {
@@ -480,89 +533,89 @@ void G_UpdateBuildablePowerStates()
 }
 
 /**
- * @brief Find all trigger entities that a buildable touches.
+ * brief Find all trigger entities that a buildable touches
  */
-void G_BuildableTouchTriggers( gentity_t *ent )
+void G_BuildableTouchTriggers(gentity_t* ent)
 {
 	int              i, num;
-	int              touch[ MAX_GENTITIES ];
-	gentity_t        *hit;
+	int              touch[MAX_GENTITIES];
+	gentity_t* hit;
 	vec3_t           mins, maxs;
 	vec3_t           bmins, bmaxs;
 	static    vec3_t range = { 10, 10, 10 };
 
 	// dead buildables don't activate triggers
-	if ( Entities::IsDead( ent ) )
+	if (Entities::IsDead(ent))
 	{
 		return;
 	}
 
-	BG_BuildableBoundingBox( ent->s.modelindex, bmins, bmaxs );
+	BG_BuildableBoundingBox(ent->s.modelindex, bmins, bmaxs);
 
-	VectorAdd( ent->s.origin, bmins, mins );
-	VectorAdd( ent->s.origin, bmaxs, maxs );
+	VectorAdd(ent->s.origin, bmins, mins);
+	VectorAdd(ent->s.origin, bmaxs, maxs);
 
-	VectorSubtract( mins, range, mins );
-	VectorAdd( maxs, range, maxs );
+	VectorSubtract(mins, range, mins);
+	VectorAdd(maxs, range, maxs);
 
-	num = trap_EntitiesInBox( mins, maxs, touch, MAX_GENTITIES );
+	num = trap_EntitiesInBox(mins, maxs, touch, MAX_GENTITIES);
 
-	VectorAdd( ent->s.origin, bmins, mins );
-	VectorAdd( ent->s.origin, bmaxs, maxs );
+	VectorAdd(ent->s.origin, bmins, mins);
+	VectorAdd(ent->s.origin, bmaxs, maxs);
 
-	for ( i = 0; i < num; i++ )
+	for (i = 0; i < num; i++)
 	{
-		hit = &g_entities[ touch[ i ] ];
+		hit = &g_entities[touch[i]];
 
-		if ( !hit->touch )
+		if (!hit->touch)
 		{
 			continue;
 		}
 
-		if ( !( hit->r.contents & CONTENTS_TRIGGER ) )
+		if (!(hit->r.contents & CONTENTS_TRIGGER))
 		{
 			continue;
 		}
 
-		if ( !hit->enabled )
+		if (!hit->enabled)
 		{
 			continue;
 		}
 
 		//ignore buildables not yet spawned
-		if ( !ent->spawned )
+		if (!ent->spawned)
 		{
 			continue;
 		}
 
-		if ( !trap_EntityContact( mins, maxs, hit ) )
+		if (!trap_EntityContact(mins, maxs, hit))
 		{
 			continue;
 		}
 
-		if ( hit->touch )
+		if (hit->touch)
 		{
-			hit->touch( hit, ent );
+			hit->touch(hit, ent);
 		}
 	}
 }
 
 /**
- * @return Whether origin is within a distance of radius of a buildable of the given type.
+ * return Whether origin is within a distance of radius of a buildable of the given type
  */
-bool G_BuildableInRange( vec3_t origin, float radius, buildable_t buildable )
+bool G_BuildableInRange(vec3_t origin, float radius, buildable_t buildable)
 {
-	gentity_t *neighbor = nullptr;
+	gentity_t* neighbor = nullptr;
 
-	while ( ( neighbor = G_IterateEntitiesWithinRadius( neighbor, VEC2GLM( origin ), radius ) ) )
+	while ((neighbor = G_IterateEntitiesWithinRadius(neighbor, VEC2GLM(origin), radius)))
 	{
-		if ( neighbor->s.eType != entityType_t::ET_BUILDABLE || !neighbor->spawned || Entities::IsDead( neighbor ) ||
-		     ( neighbor->buildableTeam == TEAM_HUMANS && !neighbor->powered ) )
+		if (neighbor->s.eType != entityType_t::ET_BUILDABLE || !neighbor->spawned || Entities::IsDead(neighbor) ||
+			(neighbor->buildableTeam == TEAM_HUMANS && !neighbor->powered))
 		{
 			continue;
 		}
 
-		if ( neighbor->s.modelindex == buildable )
+		if (neighbor->s.modelindex == buildable)
 		{
 			return true;
 		}
@@ -572,28 +625,36 @@ bool G_BuildableInRange( vec3_t origin, float radius, buildable_t buildable )
 }
 
 /**
- * @return Whether two buildables built at the given locations would intersect.
+ * Returns whether two buildables placed at the given origins would overlap.
+ *
+ * This helper is used by custom buildable replacement and stacking logic.
  */
-static bool BuildablesIntersect( buildable_t a, vec3_t originA,
-                                     buildable_t b, vec3_t originB )
+static bool BuildablesIntersect(buildable_t a, vec3_t originA,
+	buildable_t b, vec3_t originB)
 {
-	vec3_t minsA, maxsA;
-	vec3_t minsB, maxsB;
+	// calcule la bbox des deux entites
+	vec3_t minsA, maxsA, minsB, maxsB;
 
-	BG_BuildableBoundingBox( a, minsA, maxsA );
-	VectorAdd( minsA, originA, minsA );
-	VectorAdd( maxsA, originA, maxsA );
+	BG_BuildableBoundingBox(a, minsA, maxsA);
+	BG_BuildableBoundingBox(b, minsB, maxsB);
 
-	BG_BuildableBoundingBox( b, minsB, maxsB );
-	VectorAdd( minsB, originB, minsB );
-	VectorAdd( maxsB, originB, maxsB );
+	// translate selon les positions
+	VectorAdd(originA, minsA, minsA);
+	VectorAdd(originA, maxsA, maxsA);
+	VectorAdd(originB, minsB, minsB);
+	VectorAdd(originB, maxsB, maxsB);
 
-	return BoundsIntersect( minsA, maxsA, minsB, maxsB );
+	//Dtectersans bloquer les collisions
+	bool overlap = !(maxsA[0] <= minsB[0] || minsA[0] >= maxsB[0] ||
+		maxsA[1] <= minsB[1] || minsA[1] >= maxsB[1] ||
+		maxsA[2] <= minsB[2] || minsA[2] >= maxsB[2]);
+
+	return overlap;
 }
 
 static buildable_t cmpBuildable;
 static vec3_t      cmpOrigin;
-static int CompareBuildablesForRemoval( const void *a, const void *b )
+static int CompareBuildablesForRemoval(const void* a, const void* b)
 {
 	int precedence[] =
 	{
@@ -607,66 +668,82 @@ static int CompareBuildablesForRemoval( const void *a, const void *b )
 		BA_A_SPAWN,
 		BA_A_OVERMIND,
 
+		BA_A_BAMBOO,
+		BA_A_BRICKA,
+		BA_A_BUSH,
+		BA_A_FLOWER,
+		BA_A_GRASS,
+		BA_A_ROCK,
+		BA_A_TREE,
+		BA_A_FLAGA,
+
 		BA_H_MGTURRET,
 		BA_H_ROCKETPOD,
 		BA_H_MEDISTAT,
 		BA_H_ARMOURY,
 		BA_H_SPAWN,
+		BA_H_CRATE,
+		BA_H_CONTAINER,
+		BA_H_PILLAR,
+		BA_H_PLANK,
+		BA_A_BRIDGE,
+		BA_H_BRICKH,
+		BA_H_FLAGH,
 		BA_H_REACTOR
 	};
 
-	gentity_t *buildableA, *buildableB;
+	gentity_t* buildableA, * buildableB;
 	int       aPrecedence = 0, bPrecedence = 0;
 	bool  aMatches = false, bMatches = false;
 
-	buildableA = * ( gentity_t ** ) a;
-	buildableB = * ( gentity_t ** ) b;
+	buildableA = *(gentity_t**)a;
+	buildableB = *(gentity_t**)b;
 
 	// Prefer the one that collides with the thing we're building
-	aMatches = BuildablesIntersect( cmpBuildable, cmpOrigin,
-	                                (buildable_t) buildableA->s.modelindex, buildableA->s.origin );
-	bMatches = BuildablesIntersect( cmpBuildable, cmpOrigin,
-	                                (buildable_t) buildableB->s.modelindex, buildableB->s.origin );
+	aMatches = BuildablesIntersect(cmpBuildable, cmpOrigin,
+		(buildable_t)buildableA->s.modelindex, buildableA->s.origin);
+	bMatches = BuildablesIntersect(cmpBuildable, cmpOrigin,
+		(buildable_t)buildableB->s.modelindex, buildableB->s.origin);
 
-	if ( aMatches && !bMatches )
+	if (aMatches && !bMatches)
 	{
 		return -1;
 	}
-	else if ( !aMatches && bMatches )
+	else if (!aMatches && bMatches)
 	{
 		return 1;
 	}
 
 	// If the only spawn is marked, prefer it last
-	if ( cmpBuildable == BA_A_SPAWN || cmpBuildable == BA_H_SPAWN )
+	if (cmpBuildable == BA_A_SPAWN || cmpBuildable == BA_H_SPAWN)
 	{
-		if ( ( buildableA->s.modelindex == BA_A_SPAWN && level.team[ TEAM_ALIENS ].numSpawns == 1 ) ||
-		     ( buildableA->s.modelindex == BA_H_SPAWN && level.team[ TEAM_HUMANS ].numSpawns == 1 ) )
+		if ((buildableA->s.modelindex == BA_A_SPAWN && level.team[TEAM_ALIENS].numSpawns == 1) ||
+			(buildableA->s.modelindex == BA_H_SPAWN && level.team[TEAM_HUMANS].numSpawns == 1))
 		{
 			return 1;
 		}
 
-		if ( ( buildableB->s.modelindex == BA_A_SPAWN && level.team[ TEAM_ALIENS ].numSpawns == 1 ) ||
-		     ( buildableB->s.modelindex == BA_H_SPAWN && level.team[ TEAM_HUMANS ].numSpawns == 1 ) )
+		if ((buildableB->s.modelindex == BA_A_SPAWN && level.team[TEAM_ALIENS].numSpawns == 1) ||
+			(buildableB->s.modelindex == BA_H_SPAWN && level.team[TEAM_HUMANS].numSpawns == 1))
 		{
 			return -1;
 		}
 	}
 
 	// Prefer the buildable without power
-	if ( !buildableA->powered && buildableB->powered )
+	if (!buildableA->powered && buildableB->powered)
 	{
 		return -1;
 	}
-	else if ( buildableA->powered && !buildableB->powered )
+	else if (buildableA->powered && !buildableB->powered)
 	{
 		return 1;
 	}
 
 	// If both are unpowered, prefer the closer buildable
-	if ( !buildableA->powered && !buildableB->powered )
+	if (!buildableA->powered && !buildableB->powered)
 	{
-		if ( Distance( cmpOrigin, buildableA->s.origin ) < Distance( cmpOrigin, buildableB->s.origin ) )
+		if (Distance(cmpOrigin, buildableA->s.origin) < Distance(cmpOrigin, buildableB->s.origin))
 		{
 			return -1;
 		}
@@ -677,35 +754,35 @@ static int CompareBuildablesForRemoval( const void *a, const void *b )
 	}
 
 	// If one matches the thing we're building, prefer it
-	aMatches = ( buildableA->s.modelindex == cmpBuildable );
-	bMatches = ( buildableB->s.modelindex == cmpBuildable );
+	aMatches = (buildableA->s.modelindex == cmpBuildable);
+	bMatches = (buildableB->s.modelindex == cmpBuildable);
 
-	if ( aMatches && !bMatches )
+	if (aMatches && !bMatches)
 	{
 		return -1;
 	}
-	else if ( !aMatches && bMatches )
+	else if (!aMatches && bMatches)
 	{
 		return 1;
 	}
 
 	// They're the same type
-	if ( buildableA->s.modelindex == buildableB->s.modelindex )
+	if (buildableA->s.modelindex == buildableB->s.modelindex)
 	{
 		// Pick the one marked earliest
 		return Math::Clamp(buildableA->entity->Get<BuildableComponent>()->GetMarkTime() -
-		                   buildableB->entity->Get<BuildableComponent>()->GetMarkTime(), -1, 1);
+			buildableB->entity->Get<BuildableComponent>()->GetMarkTime(), -1, 1);
 	}
 
 	// Resort to preference list
-	for ( unsigned i = 0; i < ARRAY_LEN( precedence ); i++ )
+	for (unsigned i = 0; i < ARRAY_LEN(precedence); i++)
 	{
-		if ( buildableA->s.modelindex == precedence[ i ] )
+		if (buildableA->s.modelindex == precedence[i])
 		{
 			aPrecedence = i;
 		}
 
-		if ( buildableB->s.modelindex == precedence[ i ] )
+		if (buildableB->s.modelindex == precedence[i])
 		{
 			bPrecedence = i;
 		}
@@ -714,30 +791,30 @@ static int CompareBuildablesForRemoval( const void *a, const void *b )
 	return aPrecedence - bPrecedence;
 }
 
-gentity_t *G_GetDeconstructibleBuildable( gentity_t *ent )
+gentity_t* G_GetDeconstructibleBuildable(gentity_t* ent)
 {
 	vec3_t viewOrigin, forward, end;
 	trace_t trace;
-	gentity_t *buildable;
+	gentity_t* buildable;
 
-	// Check for revoked building rights.
-	if ( ent->client->pers.namelog->denyBuild || G_admin_permission( ent, ADMF_NO_BUILD ) )
+	// Check for revoked building rights
+	if (ent->client->pers.namelog->denyBuild || G_admin_permission(ent, ADMF_NO_BUILD))
 	{
-		G_TriggerMenu( ent->client->ps.clientNum, MN_B_REVOKED );
+		G_TriggerMenu(ent->client->ps.clientNum, MN_B_REVOKED);
 		return nullptr;
 	}
 
-	// Trace for target.
-	BG_GetClientViewOrigin( &ent->client->ps, viewOrigin );
-	AngleVectors( ent->client->ps.viewangles, forward, nullptr, nullptr );
-	VectorMA( viewOrigin, BUILDER_DECONSTRUCT_RANGE, forward, end );
-	trap_Trace( &trace, viewOrigin, nullptr, nullptr, end, ent->num(), MASK_PLAYERSOLID, 0 );
-	buildable = &g_entities[ trace.entityNum ];
+	// Trace for target
+	BG_GetClientViewOrigin(&ent->client->ps, viewOrigin);
+	AngleVectors(ent->client->ps.viewangles, forward, nullptr, nullptr);
+	VectorMA(viewOrigin, BUILDER_DECONSTRUCT_RANGE, forward, end);
+	trap_Trace(&trace, viewOrigin, nullptr, nullptr, end, ent->num(), MASK_PLAYERSOLID, 0);
+	buildable = &g_entities[trace.entityNum];
 
-	// Check if target is valid.
-	if ( trace.fraction >= 1.0f ||
-	     buildable->s.eType != entityType_t::ET_BUILDABLE ||
-	     !G_OnSameTeam( ent, buildable ) )
+	// Check if target is valid
+	if (trace.fraction >= 1.0f ||
+		buildable->s.eType != entityType_t::ET_BUILDABLE ||
+		!G_OnSameTeam(ent, buildable))
 	{
 		return nullptr;
 	}
@@ -745,169 +822,169 @@ gentity_t *G_GetDeconstructibleBuildable( gentity_t *ent )
 	return buildable;
 }
 
-bool G_DeconstructDead( gentity_t *buildable )
+bool G_DeconstructDead(gentity_t* buildable)
 {
-	// Always let the builder prevent the explosion of a buildable.
-	if ( Entities::IsDead( buildable ) )
+	// Always let the builder prevent the explosion of a buildable
+	if (Entities::IsDead(buildable))
 	{
-		G_RewardAttackers( buildable );
-		G_FreeEntity( buildable );
+		G_RewardAttackers(buildable);
+		G_FreeEntity(buildable);
 		return true;
 	}
 
 	return false;
 }
 
-static void G_Deconstruct( gentity_t *self, gentity_t *deconner, meansOfDeath_t deconType )
+static void G_Deconstruct(gentity_t* self, gentity_t* deconner, meansOfDeath_t deconType)
 {
-	if ( !self || self->s.eType != entityType_t::ET_BUILDABLE )
+	if (!self || self->s.eType != entityType_t::ET_BUILDABLE)
 	{
 		return;
 	}
 
-	const buildableAttributes_t *attr = BG_Buildable( self->s.modelindex );
+	const buildableAttributes_t* attr = BG_Buildable(self->s.modelindex);
 
 	// return some build points immediately
-	int immediateRefund = G_BuildableDeconValue( self );
-	int queuedRefund    = attr->buildPoints - immediateRefund;
-	G_FreeBudget( self->buildableTeam, immediateRefund, queuedRefund );
+	int immediateRefund = G_BuildableDeconValue(self);
+	int queuedRefund = attr->buildPoints - immediateRefund;
+	G_FreeBudget(self->buildableTeam, immediateRefund, queuedRefund);
 
 	// remove momentum
-	G_RemoveMomentumForDecon( self, deconner );
+	G_RemoveMomentumForDecon(self, deconner);
 
 	// reward attackers if the structure was hurt before deconstruction
 	float healthFraction = self->entity->Get<HealthComponent>()->HealthFraction();
-	if ( healthFraction < 1.0f ) G_RewardAttackers( self );
+	if (healthFraction < 1.0f) G_RewardAttackers(self);
 
 	// deconstruct
 	Entities::Kill(self, deconner, deconType);
 
-	// TODO: Check if freeing needs to be deferred.
-	G_FreeEntity( self );
+	// TODO: Check if freeing needs to be deferred
+	G_FreeEntity(self);
 }
 
 // Returns true and warns the player if they are not allowed to decon it
-bool G_CheckDeconProtectionAndWarn( gentity_t *buildable, gentity_t *player )
+bool G_CheckDeconProtectionAndWarn(gentity_t* buildable, gentity_t* player)
 {
-	if ( g_instantBuilding.Get() )
+	if (g_instantBuilding.Get())
 	{
 		return false;
 	}
-	switch ( buildable->s.modelindex )
+	switch (buildable->s.modelindex)
 	{
-		case BA_A_OVERMIND:
-		case BA_H_REACTOR:
-			G_TriggerMenu( player->client->ps.clientNum, MN_B_MAINSTRUCTURE );
-			return true;
+	case BA_A_OVERMIND:
+	case BA_H_REACTOR:
+		G_TriggerMenu(player->client->ps.clientNum, MN_B_MAINSTRUCTURE);
+		return true;
 
-		case BA_A_SPAWN:
-		case BA_H_SPAWN:
-			if ( level.team[ player->client->ps.persistant[ PERS_TEAM ] ].numSpawns <= 1 )
-			{
-				G_TriggerMenu( player->client->ps.clientNum, MN_B_LASTSPAWN );
-				return true;
-			}
-			break;
+	case BA_A_SPAWN:
+	case BA_H_SPAWN:
+		if (level.team[player->client->ps.persistant[PERS_TEAM]].numSpawns <= 1)
+		{
+			G_TriggerMenu(player->client->ps.clientNum, MN_B_LASTSPAWN);
+			return true;
+		}
+		break;
 	}
 	return false;
 }
 
-void G_DeconstructUnprotected( gentity_t *buildable, gentity_t *ent )
+void G_DeconstructUnprotected(gentity_t* buildable, gentity_t* ent)
 {
-	if ( !g_instantBuilding.Get() )
+	if (!g_instantBuilding.Get())
 	{
-		// Check if the buildable is protected from instant deconstruction.
-		G_CheckDeconProtectionAndWarn( buildable, ent );
+		// Check if the buildable is protected from instant deconstruction
+		G_CheckDeconProtectionAndWarn(buildable, ent);
 
-		// Deny if build timer active.
-		if ( ent->client->ps.stats[ STAT_MISC ] > 0 )
+		// Deny if build timer active
+		if (ent->client->ps.stats[STAT_MISC] > 0)
 		{
-			G_AddEvent( ent, EV_BUILD_DELAY, ent->client->ps.clientNum );
+			G_AddEvent(ent, EV_BUILD_DELAY, ent->client->ps.clientNum);
 			return;
 		}
 
 		// Add to build timer.
-		ent->client->ps.stats[ STAT_MISC ] += BG_Buildable( buildable->s.modelindex )->buildTime / 4;
+		ent->client->ps.stats[STAT_MISC] += BG_Buildable(buildable->s.modelindex)->buildTime / 4;
 	}
 
-	G_Deconstruct( buildable, ent, MOD_DECONSTRUCT );
+	G_Deconstruct(buildable, ent, MOD_DECONSTRUCT);
 }
 
 /**
- * @return The number of buildables removed.
+ * return The number of buildables removed
  */
-static int G_FreeMarkedBuildables( gentity_t *deconner, char *readable,
-		int rsize, char *nums, int nsize )
+static int G_FreeMarkedBuildables(gentity_t* deconner, char* readable,
+	int rsize, char* nums, int nsize)
 {
 	int       i;
 	int       bNum;
 	int       listItems = 0;
 	int       totalListItems = 0;
-	gentity_t *ent;
-	int       removalCounts[ BA_NUM_BUILDABLES ] = { 0 };
-	const buildableAttributes_t *attr;
+	gentity_t* ent;
+	int       removalCounts[BA_NUM_BUILDABLES] = { 0 };
+	const buildableAttributes_t* attr;
 	int       numRemoved = 0;
 
-	if ( readable && rsize )
+	if (readable && rsize)
 	{
-		readable[ 0 ] = '\0';
+		readable[0] = '\0';
 	}
 
-	if ( nums && nsize )
+	if (nums && nsize)
 	{
-		nums[ 0 ] = '\0';
+		nums[0] = '\0';
 	}
 
-	for ( i = 0; i < level.numBuildablesForRemoval; i++ )
+	for (i = 0; i < level.numBuildablesForRemoval; i++)
 	{
-		ent = level.markedBuildables[ i ];
-		attr = BG_Buildable( ent->s.modelindex );
+		ent = level.markedBuildables[i];
+		attr = BG_Buildable(ent->s.modelindex);
 		bNum = attr->number;
 
-		if ( removalCounts[ bNum ] == 0 )
+		if (removalCounts[bNum] == 0)
 		{
 			totalListItems++;
 		}
 
-		G_Deconstruct( ent, deconner, MOD_REPLACE );
+		G_Deconstruct(ent, deconner, MOD_REPLACE);
 
-		removalCounts[ bNum ]++;
+		removalCounts[bNum]++;
 
-		if ( nums )
+		if (nums)
 		{
-			Q_strcat( nums, nsize, va( " %ld", ( long )( ent->num() ) ) );
+			Q_strcat(nums, nsize, va(" %ld", (long)(ent->num())));
 		}
 
 		numRemoved++;
 	}
 
-	if ( !readable )
+	if (!readable)
 	{
 		return numRemoved;
 	}
 
-	for ( i = 0; i < BA_NUM_BUILDABLES; i++ )
+	for (i = 0; i < BA_NUM_BUILDABLES; i++)
 	{
-		if ( removalCounts[ i ] )
+		if (removalCounts[i])
 		{
-			if ( listItems )
+			if (listItems)
 			{
-				if ( listItems == ( totalListItems - 1 ) )
+				if (listItems == (totalListItems - 1))
 				{
-					Q_strcat( readable, rsize,  va( "%s and ",
-					                                ( totalListItems > 2 ) ? "," : "" ) );
+					Q_strcat(readable, rsize, va("%s and ",
+						(totalListItems > 2) ? "," : ""));
 				}
 				else
 				{
-					Q_strcat( readable, rsize, ", " );
+					Q_strcat(readable, rsize, ", ");
 				}
 			}
 
-			Q_strcat( readable, rsize, BG_Buildable( i )->humanName );
+			Q_strcat(readable, rsize, BG_Buildable(i)->humanName);
 
-			if ( removalCounts[ i ] > 1 )
+			if (removalCounts[i] > 1)
 			{
-				Q_strcat( readable, rsize, va( " (%dx)", removalCounts[ i ] ) );
+				Q_strcat(readable, rsize, va(" (%dx)", removalCounts[i]));
 			}
 
 			listItems++;
@@ -917,13 +994,13 @@ static int G_FreeMarkedBuildables( gentity_t *deconner, char *readable,
 	return numRemoved;
 }
 
-static bool IsSetForDeconstruction( gentity_t *ent )
+static bool IsSetForDeconstruction(gentity_t* ent)
 {
 	int markedNum;
 
-	for ( markedNum = 0; markedNum < level.numBuildablesForRemoval; markedNum++ )
+	for (markedNum = 0; markedNum < level.numBuildablesForRemoval; markedNum++)
 	{
-		if ( level.markedBuildables[ markedNum ] == ent )
+		if (level.markedBuildables[markedNum] == ent)
 		{
 			return true;
 		}
@@ -932,20 +1009,20 @@ static bool IsSetForDeconstruction( gentity_t *ent )
 	return false;
 }
 
-static itemBuildError_t BuildableReplacementChecks( buildable_t oldBuildable, buildable_t newBuildable )
+static itemBuildError_t BuildableReplacementChecks(buildable_t oldBuildable, buildable_t newBuildable)
 {
-	// don't replace the main buildable with any other buildable
-	if (    ( oldBuildable == BA_H_REACTOR  && newBuildable != BA_H_REACTOR  )
-	     || ( oldBuildable == BA_A_OVERMIND && newBuildable != BA_A_OVERMIND ) )
+	// dont replace the main buildable with any other buildable
+	if ((oldBuildable == BA_H_REACTOR && newBuildable != BA_H_REACTOR)
+		|| (oldBuildable == BA_A_OVERMIND && newBuildable != BA_A_OVERMIND))
 	{
 		return IBE_MAINSTRUCTURE;
 	}
 
-	// don't replace last spawn with a non-spawn
-	if (    ( oldBuildable == BA_H_SPAWN && newBuildable != BA_H_SPAWN &&
-	          level.team[ TEAM_HUMANS ].numSpawns == 1 )
-	     || ( oldBuildable == BA_A_SPAWN && newBuildable != BA_A_SPAWN &&
-	          level.team[ TEAM_ALIENS ].numSpawns == 1 ) )
+	// dont replace last spawn with a non-spawn
+	if ((oldBuildable == BA_H_SPAWN && newBuildable != BA_H_SPAWN &&
+		level.team[TEAM_HUMANS].numSpawns == 1)
+		|| (oldBuildable == BA_A_SPAWN && newBuildable != BA_A_SPAWN &&
+			level.team[TEAM_ALIENS].numSpawns == 1))
 	{
 		return IBE_LASTSPAWN;
 	}
@@ -954,36 +1031,36 @@ static itemBuildError_t BuildableReplacementChecks( buildable_t oldBuildable, bu
 }
 
 /**
- * @brief Attempts to build a set of buildables that have to be deconstructed for a new buildable.
+ * brief Attempts to build a set of buildables that have to be deconstructed for a new buildable.
  *
  * Sets level.markedBuildables and level.numBuildablesForRemoval.
  */
-static itemBuildError_t PrepareBuildableReplacement( buildable_t buildable, vec3_t origin )
+static itemBuildError_t PrepareBuildableReplacement(buildable_t buildable, vec3_t origin)
 {
 	int              entNum, listLen;
-	gentity_t        *ent, *list[ MAX_GENTITIES ];
-	const buildableAttributes_t *attr;
+	gentity_t* ent, * list[MAX_GENTITIES];
+	const buildableAttributes_t* attr;
 
 	// resource related
 	int cost;
 
 	level.numBuildablesForRemoval = 0;
 
-	attr = BG_Buildable( buildable );
+	attr = BG_Buildable(buildable);
 
 	// ---------------
 	// main buildables
 	// ---------------
 
-	if ( buildable == BA_H_REACTOR )
+	if (buildable == BA_H_REACTOR)
 	{
 		ent = G_Reactor();
 
-		if ( ent )
+		if (ent)
 		{
-			if ( ent->entity->Get<BuildableComponent>()->MarkedForDeconstruction() )
+			if (ent->entity->Get<BuildableComponent>()->MarkedForDeconstruction())
 			{
-				level.markedBuildables[ level.numBuildablesForRemoval++ ] = ent;
+				level.markedBuildables[level.numBuildablesForRemoval++] = ent;
 			}
 			else
 			{
@@ -991,15 +1068,15 @@ static itemBuildError_t PrepareBuildableReplacement( buildable_t buildable, vec3
 			}
 		}
 	}
-	else if ( buildable == BA_A_OVERMIND )
+	else if (buildable == BA_A_OVERMIND)
 	{
 		ent = G_Overmind();
 
-		if ( ent )
+		if (ent)
 		{
-			if ( ent->entity->Get<BuildableComponent>()->MarkedForDeconstruction() )
+			if (ent->entity->Get<BuildableComponent>()->MarkedForDeconstruction())
 			{
-				level.markedBuildables[ level.numBuildablesForRemoval++ ] = ent;
+				level.markedBuildables[level.numBuildablesForRemoval++] = ent;
 			}
 			else
 			{
@@ -1012,14 +1089,14 @@ static itemBuildError_t PrepareBuildableReplacement( buildable_t buildable, vec3
 	// check for collision
 	// -------------------
 
-	// TODO: Once ForEntities allows break semantics, rewrite.
+	// TODO: once ForEntities allows break semantics, rewrite
 	itemBuildError_t collisionError = IBE_NONE;
-	ForEntities<BuildableComponent>([&] (Entity& entity, BuildableComponent& buildableComponent) {
-		// HACK: Fake a break.
+	ForEntities<BuildableComponent>([&](Entity& entity, BuildableComponent& buildableComponent) {
+		// fake a break
 		if (collisionError != IBE_NONE) return;
 
 		buildable_t otherBuildable = (buildable_t)entity.oldEnt->s.modelindex;
-		team_t      otherTeam      = entity.oldEnt->buildableTeam;
+		team_t      otherTeam = entity.oldEnt->buildableTeam;
 
 		if (BuildablesIntersect(buildable, origin, otherBuildable, entity.oldEnt->s.origin)) {
 			if (otherTeam != attr->team) {
@@ -1032,9 +1109,9 @@ static itemBuildError_t PrepareBuildableReplacement( buildable_t buildable, vec3
 				return;
 			}
 
-			// Ignore main buildable replacement since it will already be on the list.
+			// Ignore main buildable replacement since it will already be on the list
 			if (!(BG_IsMainStructure(buildable) && BG_IsMainStructure(otherBuildable))) {
-				// Apply general replacement rules.
+				// Apply general replacement rules
 				if ((collisionError = BuildableReplacementChecks((buildable_t)entity.oldEnt->s.modelindex, buildable)) != IBE_NONE) {
 					return;
 				}
@@ -1042,7 +1119,7 @@ static itemBuildError_t PrepareBuildableReplacement( buildable_t buildable, vec3
 				level.markedBuildables[level.numBuildablesForRemoval++] = entity.oldEnt;
 			}
 		}
-	});
+		});
 	if (collisionError != IBE_NONE) return collisionError;
 
 	// -------------------
@@ -1051,22 +1128,22 @@ static itemBuildError_t PrepareBuildableReplacement( buildable_t buildable, vec3
 
 	cost = attr->buildPoints;
 
-	// Buildables with no cost can be built even if the free budget is negative.
+	// Buildables with no cost can be built even if the free budget is negative
 	if (cost <= 0)
 	{
 		return IBE_NONE;
 	}
 
 	// if we already have set buildables for removal, decrease cost
-	for ( entNum = 0; entNum < level.numBuildablesForRemoval; entNum++ )
+	for (entNum = 0; entNum < level.numBuildablesForRemoval; entNum++)
 	{
-		cost -= G_BuildableDeconValue( level.markedBuildables[ entNum ] );
+		cost -= G_BuildableDeconValue(level.markedBuildables[entNum]);
 	}
 
 	// It's preferrable to replace marked buildings first with BP vampire
-	if ( !g_BPVampire.Get() ) {
+	if (!g_BPVampire.Get()) {
 		// check if we can already afford the new buildable
-		if ( G_GetFreeBudget( attr->team ) >= cost ) {
+		if (G_GetFreeBudget(attr->team) >= cost) {
 			return IBE_NONE;
 		}
 	}
@@ -1074,79 +1151,79 @@ static itemBuildError_t PrepareBuildableReplacement( buildable_t buildable, vec3
 	// build a list of additional buildables that can be deconstructed
 	listLen = 0;
 
-	for ( entNum = MAX_CLIENTS; entNum < level.num_entities; entNum++ )
+	for (entNum = MAX_CLIENTS; entNum < level.num_entities; entNum++)
 	{
-		ent = &g_entities[ entNum ];
+		ent = &g_entities[entNum];
 
 		// check if buildable of own team
-		if ( ent->s.eType != entityType_t::ET_BUILDABLE || ent->buildableTeam != attr->team )
+		if (ent->s.eType != entityType_t::ET_BUILDABLE || ent->buildableTeam != attr->team)
 		{
 			continue;
 		}
 
 		// check if available for deconstruction
-		if ( !ent->entity->Get<BuildableComponent>()->MarkedForDeconstruction() )
+		if (!ent->entity->Get<BuildableComponent>()->MarkedForDeconstruction())
 		{
 			continue;
 		}
 
 		// check if already set for deconstruction
-		if ( IsSetForDeconstruction( ent ) )
+		if (IsSetForDeconstruction(ent))
 		{
 			continue;
 		}
 
 		// apply general replacement rules
-		if ( BuildableReplacementChecks( (buildable_t) ent->s.modelindex, buildable ) != IBE_NONE )
+		if (BuildableReplacementChecks((buildable_t)ent->s.modelindex, buildable) != IBE_NONE)
 		{
 			continue;
 		}
 
 		// fix https://github.com/Unvanquished/Unvanquished/issues/2907
 		// the case of a collision requiring removal of the leech/drill is handled elsewhere
-		buildable_t otherBuildable = static_cast< buildable_t >( ent->s.modelindex );
-		if ( otherBuildable == BA_A_LEECH || otherBuildable == BA_H_DRILL )
+		buildable_t otherBuildable = static_cast<buildable_t>(ent->s.modelindex);
+		if (otherBuildable == BA_A_LEECH || otherBuildable == BA_H_DRILL)
 		{
 			continue;
 		}
 
 		// add to list
-		list[ listLen++ ] = ent;
+		list[listLen++] = ent;
 	}
 
 	// sort the list
-	qsort( list, listLen, sizeof( gentity_t* ), CompareBuildablesForRemoval );
+	qsort(list, listLen, sizeof(gentity_t*), CompareBuildablesForRemoval);
 
 	// set buildables for deconstruction until we can pay for the new buildable
-	for ( entNum = 0; entNum < listLen; entNum++ )
+	for (entNum = 0; entNum < listLen; entNum++)
 	{
-		ent = list[ entNum ];
+		ent = list[entNum];
 
-		level.markedBuildables[ level.numBuildablesForRemoval++ ] = ent;
+		level.markedBuildables[level.numBuildablesForRemoval++] = ent;
 
-		cost -= G_BuildableDeconValue( ent );
+		cost -= G_BuildableDeconValue(ent);
 
 		// check if we have enough resources now
-		if ( G_GetFreeBudget( attr->team ) >= cost )
+		if (G_GetFreeBudget(attr->team) >= cost)
 		{
 			return IBE_NONE;
 		}
 	}
 
 	// Check if we can afford the new buildable with BP vampire if we don't have enough BP marked
-	if ( g_BPVampire.Get() ) {
-		if ( G_GetFreeBudget( attr->team ) >= cost ) {
+	if (g_BPVampire.Get()) {
+		if (G_GetFreeBudget(attr->team) >= cost) {
 			return IBE_NONE;
 		}
 	}
 
 	// we don't have enough resources
 	// TODO: Remove alien/human distinction.
-	if ( attr->team == TEAM_ALIENS )
+	if (attr->team == TEAM_ALIENS)
 	{
 		return IBE_NOALIENBP;
 	}
-	else if ( attr->team == TEAM_HUMANS )
+	else if (attr->team == TEAM_HUMANS)
 	{
 		return IBE_NOHUMANBP;
 	}
@@ -1157,226 +1234,263 @@ static itemBuildError_t PrepareBuildableReplacement( buildable_t buildable, vec3
 	}
 }
 
-static void SetBuildableLinkState( bool link )
+static void SetBuildableLinkState(bool link)
 {
 	int       i;
-	gentity_t *ent;
+	gentity_t* ent;
 
-	for ( i = MAX_CLIENTS, ent = g_entities + i; i < level.num_entities; i++, ent++ )
+	for (i = MAX_CLIENTS, ent = g_entities + i; i < level.num_entities; i++, ent++)
 	{
-		if ( ent->s.eType != entityType_t::ET_BUILDABLE )
+		if (ent->s.eType != entityType_t::ET_BUILDABLE)
 		{
 			continue;
 		}
 
-		if ( link )
+		if (link)
 		{
-			trap_LinkEntity( ent );
+			trap_LinkEntity(ent);
 		}
 		else
 		{
-			trap_UnlinkEntity( ent );
+			trap_UnlinkEntity(ent);
 		}
 	}
 }
 
-static void SetBuildableMarkedLinkState( bool link )
+static void SetBuildableMarkedLinkState(bool link)
 {
 	int       i;
-	gentity_t *ent;
+	gentity_t* ent;
 
-	for ( i = 0; i < level.numBuildablesForRemoval; i++ )
+	for (i = 0; i < level.numBuildablesForRemoval; i++)
 	{
-		ent = level.markedBuildables[ i ];
+		ent = level.markedBuildables[i];
 
-		if ( link )
+		if (link)
 		{
-			trap_LinkEntity( ent );
+			trap_LinkEntity(ent);
 		}
 		else
 		{
-			trap_UnlinkEntity( ent );
+			trap_UnlinkEntity(ent);
 		}
 	}
 }
 
-itemBuildError_t G_CanBuild( gentity_t *ent, buildable_t buildable, int /*distance*/, //TODO
-                             vec3_t origin, vec3_t normal, int *groundEntNum )
+itemBuildError_t G_CanBuild(gentity_t* ent, buildable_t buildable, int /*distance*/, //TODO
+	vec3_t origin, vec3_t normal, int* groundEntNum)
 {
 	vec3_t           angles;
 	vec3_t           entity_origin;
 	vec3_t           mins, maxs;
-	trace_t          tr1, tr2, tr3;
+	trace_t          tr1, tr2;
 	itemBuildError_t reason = IBE_NONE;
-	gentity_t        *tempent;
-	float            minNormal;
-	bool         invert;
-	int              contents;
-	playerState_t    *ps = &ent->client->ps;
+	gentity_t* tempent;
+	playerState_t* ps = &ent->client->ps;
 
-	// Stop all buildables from interacting with traces
-	SetBuildableLinkState( false );
+	BG_BuildableBoundingBox(buildable, mins, maxs);
 
-	BG_BuildableBoundingBox( buildable, mins, maxs );
+	// Sudden death: no building after 20 minutes
+	if (level.matchTime >= 20 * 60 * 1000)
+		return IBE_TIMELIMIT;
 
-	BG_PositionBuildableRelativeToPlayer( ps, mins, maxs, trap_Trace, entity_origin, angles, &tr1 );
-	trap_Trace( &tr2, entity_origin, mins, maxs, entity_origin, ENTITYNUM_NONE, MASK_PLAYERSOLID, 0 );
-	trap_Trace( &tr3, ps->origin, nullptr, nullptr, entity_origin, ent->num(), MASK_PLAYERSOLID, 0 );
+	BG_PositionBuildableRelativeToPlayer(ps, mins, maxs, trap_Trace, entity_origin, angles, &tr1);
 
-	VectorCopy( entity_origin, origin );
+	// Stacking: scan all buildables for XY overlap and reposition on top.
+	// Always scan (no startsolid gate) to handle flat buildables (bridge/plank)
+	// whose origin lands on the ground below. Z window [ourBottomZ-2, +50]
+	// prevents false-stacking on tall adjacent buildings.
+	{
+		vec3_t ourMins, ourMaxs;
+		VectorAdd(entity_origin, mins, ourMins);
+		VectorAdd(entity_origin, maxs, ourMaxs);
+		float ourBottomZ = ourMins[2];
+
+		float bestTopZ = -1e9f;
+		bool found = false;
+
+		for (gentity_t* other = &g_entities[MAX_CLIENTS]; other < &g_entities[level.num_entities]; other++)
+		{
+			if (!other->inuse)
+				continue;
+
+			if (other->s.eType != entityType_t::ET_BUILDABLE)
+				continue;
+
+			vec3_t obMins, obMaxs, oMin, oMax;
+			BG_BuildableBoundingBox((buildable_t)other->s.modelindex, obMins, obMaxs);
+			VectorAdd(other->s.origin, obMins, oMin);
+			VectorAdd(other->s.origin, obMaxs, oMax);
+
+			bool xOverlap = (ourMaxs[0] > oMin[0]) && (ourMins[0] < oMax[0]);
+			bool yOverlap = (ourMaxs[1] > oMin[1]) && (ourMins[1] < oMax[1]);
+
+			if (!xOverlap || !yOverlap)
+			{
+				float dx = entity_origin[0] - other->s.origin[0];
+				float dy = entity_origin[1] - other->s.origin[1];
+				float horizDist = sqrtf(dx * dx + dy * dy);
+				float ourRadius = (maxs[0] - mins[0]) * 0.5f;
+				float otherRadius = (obMaxs[0] - obMins[0]) * 0.5f;
+				if (horizDist > ourRadius + otherRadius)
+					continue;
+			}
+
+			float otherTopZ = oMax[2];
+			// Z window: other buildable's top must be near our bottom
+			if (otherTopZ < ourBottomZ - 2.0f || otherTopZ > ourBottomZ + 50.0f)
+				continue;
+
+			if (otherTopZ > bestTopZ)
+			{
+				bestTopZ = otherTopZ;
+				found = true;
+			}
+		}
+
+		if (found)
+		{
+			float newZ = bestTopZ - mins[2];
+			entity_origin[2] = newZ;
+		}
+	}
+	// ============================
+
+	trap_Trace(&tr2, entity_origin, mins, maxs, entity_origin, ENTITYNUM_NONE, MASK_PLAYERSOLID, 0);
+
+	VectorCopy(entity_origin, origin);
 	*groundEntNum = tr1.entityNum;
-	VectorCopy( tr1.plane.normal, normal );
-	minNormal = BG_Buildable( buildable )->minNormal;
-	invert = BG_Buildable( buildable )->invertNormal;
+	VectorCopy(tr1.plane.normal, normal);
 
-	// Can we build at this angle?
-	if ( !( normal[ 2 ] >= minNormal || ( invert && normal[ 2 ] <= -minNormal ) ) )
-	{
-		reason = IBE_NORMAL;
-	}
-
-	if ( tr1.entityNum != ENTITYNUM_WORLD )
-	{
-		reason = IBE_NORMAL;
-	}
-
-	contents = G_CM_PointContents( entity_origin, -1 );
-
-	// Prepare replacement of other buildables.
+	// Prepare replacement of other buildables
 	itemBuildError_t replacementError;
-	if ( ( replacementError = PrepareBuildableReplacement( buildable, origin ) ) != IBE_NONE )
+	if ((replacementError = PrepareBuildableReplacement(buildable, origin)) != IBE_NONE)
 	{
 		reason = replacementError;
 	}
-	else if ( ent->client->pers.team == TEAM_ALIENS )
+	else if (ent->client->pers.team == TEAM_ALIENS)
 	{
 		// Check for Overmind
-		if ( buildable != BA_A_OVERMIND )
+		if (buildable != BA_A_OVERMIND)
 		{
-			if ( !G_ActiveOvermind() )
+			if (!G_ActiveOvermind())
 			{
 				reason = IBE_NOOVERMIND;
 			}
 		}
 
-		// Check surface permissions
-		bool invalid = (tr1.contents & (CUSTOM_CONTENTS_NOALIENBUILD | CUSTOM_CONTENTS_NOBUILD)) || (contents & (CUSTOM_CONTENTS_NOALIENBUILD | CUSTOM_CONTENTS_NOBUILD));
-		if ( invalid && !g_ignoreNobuild.Get() )
-		{
-			reason = IBE_SURFACE;
-		}
-
 		// Check level permissions
-		if ( !g_alienAllowBuilding.Get() )
+		if (!g_alienAllowBuilding.Get())
 		{
 			reason = IBE_DISABLED;
 		}
 	}
-	else if ( ent->client->pers.team == TEAM_HUMANS )
+	else if (ent->client->pers.team == TEAM_HUMANS)
 	{
 		// Check for Reactor
-		if ( buildable != BA_H_REACTOR )
+		if (buildable != BA_H_REACTOR)
 		{
-			if ( !G_ActiveReactor() )
+			if (!G_ActiveReactor())
 			{
 				reason = IBE_NOREACTOR;
 			}
 		}
 
-		// Check permissions
-		bool invalid = (tr1.contents & (CUSTOM_CONTENTS_NOHUMANBUILD | CUSTOM_CONTENTS_NOBUILD)) || (contents & (CUSTOM_CONTENTS_NOHUMANBUILD | CUSTOM_CONTENTS_NOBUILD));
-		if ( invalid && !g_ignoreNobuild.Get() )
-		{
-			reason = IBE_SURFACE;
-		}
-
 		// Check level permissions
-		if ( !g_humanAllowBuilding.Get() )
+		if (!g_humanAllowBuilding.Get())
 		{
 			reason = IBE_DISABLED;
 		}
 	}
 
 	// Can we only have one of these?
-	if ( BG_Buildable( buildable )->uniqueTest )
+	if (BG_Buildable(buildable)->uniqueTest)
 	{
-		tempent = FindBuildable( buildable );
+		tempent = FindBuildable(buildable);
 
-		if ( tempent && !tempent->entity->Get<BuildableComponent>()->MarkedForDeconstruction() )
+		if (tempent && !tempent->entity->Get<BuildableComponent>()->MarkedForDeconstruction())
 		{
-			switch ( buildable )
+			switch (buildable)
 			{
-				case BA_A_OVERMIND:
-					reason = IBE_ONEOVERMIND;
-					break;
+			case BA_A_OVERMIND:
+				reason = IBE_ONEOVERMIND;
+				break;
 
-				case BA_H_REACTOR:
-					reason = IBE_ONEREACTOR;
-					break;
+			case BA_H_REACTOR:
+				reason = IBE_ONEREACTOR;
+				break;
 
-				default:
-					Sys::Error( "No reason for denying build of %d", buildable );
-					break;
+			default:
+				Sys::Error("No reason for denying build of %d", buildable);
+				break;
 			}
 		}
 	}
 
 	// Relink buildables
-	SetBuildableLinkState( true );
+	SetBuildableLinkState(true);
 
-	// Check there is enough room to spawn from, if trying to build a spawner.
-	if ( reason == IBE_NONE )
+	// Check there is enough room to spawn from, if trying to build a spawner
+	if (reason == IBE_NONE)
 	{
-		glm::vec3 originV = VEC2GLM( origin );
-		glm::vec3 normalV = VEC2GLM( normal );
+		glm::vec3 originV = VEC2GLM(origin);
+		glm::vec3 normalV = VEC2GLM(normal);
 		Entity* blocker;
 		glm::vec3 spawnPoint;
 
 		switch (buildable) {
-			case BA_A_SPAWN:
-				SetBuildableMarkedLinkState(false);
-				if (!EggComponent::CheckSpawnPoint(0, originV, normalV, blocker, spawnPoint)) {
-					reason = IBE_NORMAL;
-				}
-				SetBuildableMarkedLinkState(true);
-				break;
+		case BA_A_SPAWN:
+			SetBuildableMarkedLinkState(false);
+			if (!EggComponent::CheckSpawnPoint(0, originV, normalV, blocker, spawnPoint)) {
+				reason = IBE_NORMAL;
+			}
+			SetBuildableMarkedLinkState(true);
+			break;
 
-			case BA_H_SPAWN:
-				SetBuildableMarkedLinkState(false);
-				if (!TelenodeComponent::CheckSpawnPoint(0, originV, normalV, blocker, spawnPoint)) {
-					reason = IBE_NORMAL;
-				}
-				SetBuildableMarkedLinkState(true);
-				break;
+		case BA_H_SPAWN:
+			SetBuildableMarkedLinkState(false);
+			if (!TelenodeComponent::CheckSpawnPoint(0, originV, normalV, blocker, spawnPoint)) {
+				reason = IBE_NORMAL;
+			}
+			SetBuildableMarkedLinkState(true);
+			break;
 
-			default:
-				break;
+		default:
+			break;
 		}
 	}
 
-	//this item does not fit here
-	if ( tr2.fraction < 1.0f || tr3.fraction < 1.0f )
+	//modif serv : ignore collisions with buildables
+
+
+	if (tr2.fraction < 1.0f)
 	{
-		reason = IBE_NOROOM;
+		// Si c�est un mur/sol du monde faut bloquer
+		if (tr2.entityNum == ENTITYNUM_WORLD)
+			reason = IBE_NOROOM;
 	}
 
-	if ( reason != IBE_NONE )
+	// tr3 removed - was uninitialized
+
+
+
+	if (reason != IBE_NONE)
 	{
 		level.numBuildablesForRemoval = 0;
 	}
 
 	int max_miners = g_maxMiners.Get();
-	if ( max_miners >= 0 && ( buildable == BA_H_DRILL || buildable == BA_A_LEECH ) )
+	if (max_miners >= 0 && (buildable == BA_H_DRILL || buildable == BA_A_LEECH))
 	{
 		int miners = 0;
-		ForEntities<MiningComponent> ( [&](Entity& entity, MiningComponent& )
-		{
-			if ( Entities::IsAlive(entity) && G_OnSameTeam( entity.oldEnt, ent ) )
+		ForEntities<MiningComponent>([&](Entity& entity, MiningComponent&)
 			{
-				miners++;
-			}
-		});
-		if ( miners >= max_miners )
+				if (Entities::IsAlive(entity) && G_OnSameTeam(entity.oldEnt, ent))
+				{
+					miners++;
+				}
+			});
+		if (miners >= max_miners)
 		{
 			return ent->client->pers.team == TEAM_HUMANS ? IBE_NOMOREDRILLS : IBE_NOMORELEECHES;
 		}
@@ -1397,120 +1511,142 @@ itemBuildError_t G_CanBuild( gentity_t *ent, buildable_t buildable, int /*distan
 #define BUILDABLE_ENTITY_END(entityType)\
 	ent->entity = new entityType(params);
 
-/** Creates basic buildable entity of specific type. */
+/** Creates basic buildable entity of specific type */
 #define BUILDABLE_ENTITY_CREATE(entityType)\
 	BUILDABLE_ENTITY_START(entityType);\
 	BUILDABLE_ENTITY_END(entityType);
 
 /**
- * @brief Handles creation of buildable entities.
+ * brief Handles creation of buildable entities
  */
-static void BuildableSpawnCBSE(gentity_t *ent, buildable_t buildable) {
+static void BuildableSpawnCBSE(gentity_t* ent, buildable_t buildable) {
 	switch (buildable) {
-		case BA_A_ACIDTUBE: {
-			BUILDABLE_ENTITY_CREATE(AcidTubeEntity);
-			break;
-		}
+	case BA_A_ACIDTUBE: {
+		BUILDABLE_ENTITY_CREATE(AcidTubeEntity);
+		break;
+	}
 
-		case BA_A_BARRICADE: {
-			BUILDABLE_ENTITY_CREATE(BarricadeEntity);
-			break;
-		}
+	case BA_A_BARRICADE: {
+		BUILDABLE_ENTITY_CREATE(BarricadeEntity);
+		break;
+	}
 
-		case BA_A_BOOSTER: {
-			BUILDABLE_ENTITY_CREATE(BoosterEntity);
-			break;
-		}
+	case BA_A_BOOSTER: {
+		BUILDABLE_ENTITY_CREATE(BoosterEntity);
+		break;
+	}
 
-		case BA_A_HIVE: {
-			BUILDABLE_ENTITY_CREATE(HiveEntity);
-			break;
-		}
+	case BA_A_HIVE: {
+		BUILDABLE_ENTITY_CREATE(HiveEntity);
+		break;
+	}
 
-		case BA_A_LEECH: {
-			BUILDABLE_ENTITY_CREATE(LeechEntity);
-			break;
-		}
+	case BA_A_LEECH: {
+		BUILDABLE_ENTITY_CREATE(LeechEntity);
+		break;
+	}
 
-		case BA_A_OVERMIND: {
-			BUILDABLE_ENTITY_CREATE(OvermindEntity);
-			break;
-		}
+	case BA_A_OVERMIND: {
+		BUILDABLE_ENTITY_CREATE(OvermindEntity);
+		break;
+	}
 
-		case BA_A_SPAWN: {
-			BUILDABLE_ENTITY_CREATE(EggEntity);
-			break;
-		}
+	case BA_A_SPAWN: {
+		BUILDABLE_ENTITY_CREATE(EggEntity);
+		break;
+	}
 
-		case BA_A_SPIKER: {
-			BUILDABLE_ENTITY_CREATE(SpikerEntity);
-			break;
-		}
+	case BA_A_SPIKER: {
+		BUILDABLE_ENTITY_CREATE(SpikerEntity);
+		break;
+	}
 
-		case BA_A_TRAPPER: {
-			BUILDABLE_ENTITY_CREATE(TrapperEntity);
-			break;
-		}
+	case BA_A_TRAPPER: {
+		BUILDABLE_ENTITY_CREATE(TrapperEntity);
+		break;
+	}
 
-		case BA_H_ARMOURY: {
-			BUILDABLE_ENTITY_CREATE(ArmouryEntity);
-			break;
-		}
+	case BA_H_ARMOURY: {
+		BUILDABLE_ENTITY_CREATE(ArmouryEntity);
+		break;
+	}
 
-		case BA_H_DRILL: {
-			BUILDABLE_ENTITY_CREATE(DrillEntity);
-			break;
-		}
+	case BA_H_DRILL: {
+		BUILDABLE_ENTITY_CREATE(DrillEntity);
+		break;
+	}
 
-		case BA_H_MEDISTAT: {
-			BUILDABLE_ENTITY_CREATE(MedipadEntity);
-			break;
-		}
+	case BA_H_CRATE:
+	case BA_H_CONTAINER:
+	case BA_H_PILLAR:
+	case BA_H_PLANK:
+	case BA_A_BRIDGE:
+	case BA_H_BRICKH:
+	case BA_H_FLAGH:
+	case BA_A_BAMBOO:
+	case BA_A_BRICKA:
+	case BA_A_BUSH:
+	case BA_A_FLOWER:
+	case BA_A_GRASS:
+	case BA_A_ROCK:
+	case BA_A_TREE:
+	case BA_A_FLAGA:
+	case BA_H_SPRINGBOARD:
+	case BA_A_SPRINGBOARD:
+	case BA_A_SPIKE_TRAP: {
+		BUILDABLE_ENTITY_CREATE(DrillEntity);
+		break;
+	}
 
-		case BA_H_MGTURRET: {
-			BUILDABLE_ENTITY_CREATE(MGTurretEntity);
-			break;
-		}
+	case BA_H_MEDISTAT: {
+		BUILDABLE_ENTITY_CREATE(MedipadEntity);
+		break;
+	}
 
-		case BA_H_REACTOR: {
-			BUILDABLE_ENTITY_CREATE(ReactorEntity);
-			break;
-		}
+	case BA_H_MGTURRET: {
+		BUILDABLE_ENTITY_CREATE(MGTurretEntity);
+		break;
+	}
 
-		case BA_H_ROCKETPOD: {
-			BUILDABLE_ENTITY_CREATE(RocketpodEntity);
-			break;
-		}
+	case BA_H_REACTOR: {
+		BUILDABLE_ENTITY_CREATE(ReactorEntity);
+		break;
+	}
 
-		case BA_H_SPAWN: {
-			BUILDABLE_ENTITY_CREATE(TelenodeEntity);
-			break;
-		}
+	case BA_H_ROCKETPOD: {
+		BUILDABLE_ENTITY_CREATE(RocketpodEntity);
+		break;
+	}
 
-		default:
-			ASSERT_UNREACHABLE();
+	case BA_H_SPAWN: {
+		BUILDABLE_ENTITY_CREATE(TelenodeEntity);
+		break;
+	}
+
+	default:
+		ASSERT_UNREACHABLE();
 	}
 }
 
-static gentity_t *SpawnBuildable( gentity_t *builder, buildable_t buildable, const glm::vec3 &origin,
-                         const vec3_t normal, const vec3_t angles, int groundEntNum )
+static gentity_t* SpawnBuildable(gentity_t* builder, buildable_t buildable, const glm::vec3& origin,
+	const vec3_t normal, const vec3_t angles, int groundEntNum)
 {
-	gentity_t  *built;
-	char       readable[ MAX_STRING_CHARS ];
-	char       buildnums[ MAX_STRING_CHARS ];
-	buildLog_t *log;
-	const buildableAttributes_t *attr = BG_Buildable( buildable );
+	gentity_t* built;
+	char       readable[MAX_STRING_CHARS];
+	char       buildnums[MAX_STRING_CHARS];
+	buildLog_t* log;
+	const buildableAttributes_t* attr = BG_Buildable(buildable);
 
-	if ( builder->client )
+	if (builder->client)
 	{
-		log = G_BuildLogNew( builder, BF_CONSTRUCT );
+		log = G_BuildLogNew(builder, BF_CONSTRUCT);
 	}
 	else
 	{
 		log = nullptr;
 	}
 
-	built = G_NewEntity( HAS_CBSE );
+	built = G_NewEntity(HAS_CBSE);
 
 	// ----------------------------
 	// Set legacy fields below here
@@ -1518,11 +1654,11 @@ static gentity_t *SpawnBuildable( gentity_t *builder, buildable_t buildable, con
 
 	built->s.eType = entityType_t::ET_BUILDABLE;
 	built->killedBy = ENTITYNUM_NONE;
-	built->classname = BG_strdup( attr->entityName );
+	built->classname = BG_strdup(attr->entityName);
 	built->s.modelindex = buildable;
 	built->s.modelindex2 = attr->team;
-	built->buildableTeam = (team_t) built->s.modelindex2;
-	BG_BuildableBoundingBox( buildable, built->r.mins, built->r.maxs );
+	built->buildableTeam = (team_t)built->s.modelindex2;
+	BG_BuildableBoundingBox(buildable, built->r.mins, built->r.maxs);
 
 	built->nextthink = level.time;
 	built->enabled = false;
@@ -1534,15 +1670,15 @@ static gentity_t *SpawnBuildable( gentity_t *builder, buildable_t buildable, con
 	built->s.time = built->creationTime;
 
 	built->r.contents = CONTENTS_BODY;
-	built->clipmask   = MASK_PLAYERSOLID;
-	built->target     = nullptr;
-	built->s.weapon   = attr->weapon;
+	built->clipmask = MASK_PLAYERSOLID;
+	built->target = nullptr;
+	built->s.weapon = attr->weapon;
 
-	if ( builder->client )
+	if (builder->client)
 	{
 		built->builtBy = builder->client->pers.namelog;
 	}
-	else if ( builder->builtBy )
+	else if (builder->builtBy)
 	{
 		built->builtBy = builder->builtBy;
 	}
@@ -1551,13 +1687,92 @@ static gentity_t *SpawnBuildable( gentity_t *builder, buildable_t buildable, con
 		built->builtBy = nullptr;
 	}
 
-	G_SetOrigin( built, origin );
+	G_SetOrigin(built, origin);
 
-	// HACK: These are preliminary angles. The real angles of the model are calculated client side.
+	// ============================
+	//  EMPILAGE AU MOMENT DU SPAWN
+	// ============================
+	{
+		// Notre bbox actuelle
+		vec3_t ourMins, ourMaxs;
+		VectorAdd(built->s.origin, built->r.mins, ourMins);
+		VectorAdd(built->s.origin, built->r.maxs, ourMaxs);
+
+		float ourMinX = ourMins[0];
+		float ourMaxX = ourMaxs[0];
+		float ourMinY = ourMins[1];
+		float ourMaxY = ourMaxs[1];
+		float ourBottomZ = ourMins[2];
+
+		gentity_t* best = nullptr;
+		float bestTopZ = -1e9f;
+
+		// Rayon de recherche autour de la position de spawn
+		float radius = std::max(built->r.maxs[0] - built->r.mins[0],
+			built->r.maxs[1] - built->r.mins[1]) * 1.5f;
+
+		gentity_t* other = nullptr;
+		while ((other = G_IterateEntitiesWithinRadius(
+			other, VEC2GLM(built->s.origin), radius)))
+		{
+			if (other == built || other->s.eType != entityType_t::ET_BUILDABLE)
+			{
+				continue;
+			}
+
+			vec3_t obmins, obmaxs, oMin, oMax;
+			BG_BuildableBoundingBox((buildable_t)other->s.modelindex, obmins, obmaxs);
+			VectorAdd(other->s.origin, obmins, oMin);
+			VectorAdd(other->s.origin, obmaxs, oMax);
+
+			float otherMinX = oMin[0];
+			float otherMaxX = oMax[0];
+			float otherMinY = oMin[1];
+			float otherMaxY = oMax[1];
+			float otherTopZ = oMax[2];
+
+			// pas de chevauchement en XY  pas un candidat pour empiler
+			if (ourMaxX <= otherMinX || ourMinX >= otherMaxX ||
+				ourMaxY <= otherMinY || ourMinY >= otherMaxY)
+			{
+				continue;
+			}
+
+			// On veut un buildable sous nous, avec son top au-dessus de notre bas actuel
+			if (otherTopZ > ourBottomZ && otherTopZ > bestTopZ)
+			{
+				bestTopZ = otherTopZ;
+				best = other;
+			}
+		}
+
+		// If a supporting buildable was found, stack on top of it
+		if (best)
+		{
+			float deltaZ = bestTopZ - ourBottomZ;
+
+			built->s.origin[2] += deltaZ;
+			built->s.pos.trBase[2] += deltaZ;
+			built->r.currentOrigin[2] += deltaZ;
+
+			// recalcule notre bbox pour la suite
+			VectorAdd(built->s.origin, built->r.mins, ourMins);
+			VectorAdd(built->s.origin, built->r.maxs, ourMaxs);
+			ourBottomZ = ourMins[2];
+
+			// force un petit drop standard now
+			groundEntNum = ENTITYNUM_NONE;
+		}
+	}
+	// ============================
+	//  FIN EMPILAGE SPAWN
+	// ============================
+
+	//  These are preliminary angles. The real angles of the model are calculated client side.
 	// TODO: Use proper angles with respect to the world?
-	built->s.angles[ PITCH ] = 0.0f;
-	built->s.angles[ YAW ]   = angles[ YAW ];
-	built->s.angles[ ROLL ]  = angles[ ROLL ];
+	built->s.angles[PITCH] = 0.0f;
+	built->s.angles[YAW] = angles[YAW];
+	built->s.angles[ROLL] = angles[ROLL];
 
 	// Turret angles.
 	VectorClear(built->s.angles2);
@@ -1565,271 +1780,302 @@ static gentity_t *SpawnBuildable( gentity_t *builder, buildable_t buildable, con
 	built->physicsBounce = attr->bounce;
 
 	built->s.groundEntityNum = groundEntNum;
-	if ( groundEntNum == ENTITYNUM_NONE )
+	if (groundEntNum == ENTITYNUM_NONE)
 	{
 		built->s.pos.trType = attr->traj;
 		built->s.pos.trTime = level.time;
 		// gently nudge the buildable onto the surface :)
-		VectorScale( normal, -50.0f, built->s.pos.trDelta );
+		VectorScale(normal, -50.0f, built->s.pos.trDelta);
 	}
 
-	VectorCopy( normal, built->s.origin2 );
+	VectorCopy(normal, built->s.origin2);
 
-	switch ( buildable )
+	switch (buildable)
 	{
-		case BA_A_SPAWN:
-			break;
+	case BA_A_SPAWN:
+		break;
 
-		case BA_A_BARRICADE:
-			built->think = ABarricade_Think;
-			built->touch = ABarricade_Touch;
-			built->shrunkTime = 0;
-			ABarricade_Shrink( built, true );
-			break;
+	case BA_A_BARRICADE:
+		built->think = ABarricade_Think;
+		built->touch = ABarricade_Touch;
+		built->shrunkTime = 0;
+		ABarricade_Shrink(built, true);
+		break;
 
-		case BA_A_BOOSTER:
-			built->think = ABooster_Think;
-			built->touch = ABooster_Touch;
-			break;
+	case BA_A_BOOSTER:
+		built->think = ABooster_Think;
+		built->touch = ABooster_Touch;
+		break;
 
-		case BA_A_ACIDTUBE:
-			break;
+	case BA_A_ACIDTUBE:
+		break;
 
-		case BA_A_HIVE:
-			break;
+	case BA_A_HIVE:
+		break;
 
-		case BA_A_TRAPPER:
-			break;
+	case BA_A_TRAPPER:
+		break;
 
-		case BA_A_LEECH:
-			break;
+	case BA_A_LEECH:
+		break;
 
-		case BA_A_SPIKER:
-			break;
+	case BA_A_SPIKER:
+		break;
 
-		case BA_A_OVERMIND:
-			break;
+	case BA_A_OVERMIND:
+		break;
 
-		case BA_H_SPAWN:
-			break;
+	case BA_H_SPAWN:
+		break;
 
-		case BA_H_MGTURRET:
-			break;
+	case BA_H_MGTURRET:
+		break;
 
-		case BA_H_ROCKETPOD:
-			break;
+	case BA_H_ROCKETPOD:
+		break;
 
-		case BA_H_ARMOURY:
-			built->use = HArmoury_Use;
-			break;
+	case BA_H_ARMOURY:
+		built->use = HArmoury_Use;
+		break;
 
-		case BA_H_MEDISTAT:
-			break;
+	case BA_H_MEDISTAT:
+		break;
 
-		case BA_H_DRILL:
-			break;
+	case BA_H_DRILL:
+		break;
 
-		case BA_H_REACTOR:
-			break;
+	case BA_H_CRATE:
+	case BA_H_CONTAINER:
+	case BA_H_PILLAR:
+	case BA_H_PLANK:
+	case BA_A_BRIDGE:
+	case BA_H_BRICKH:
+	case BA_H_FLAGH:
+	case BA_A_BAMBOO:
+	case BA_A_BRICKA:
+	case BA_A_BUSH:
+	case BA_A_FLOWER:
+	case BA_A_GRASS:
+	case BA_A_ROCK:
+	case BA_A_TREE:
+	case BA_A_FLAGA:
+		break;
 
-		default:
-			break;
+	case BA_H_SPRINGBOARD:
+	case BA_A_SPRINGBOARD:
+		built->touch = HSpringboard_Touch;
+		break;
+
+	case BA_A_SPIKE_TRAP:
+		built->touch = SpikeTrap_Touch;
+		break;
+
+	case BA_H_REACTOR:
+		break;
+
+	default:
+		break;
 	}
 
 	// ---------------------------------
 	// Create the component based entity
 	// ---------------------------------
 
-	// Do this as late as possible so the component constructors can access legacy fields set above.
+	// Do this as late as possible so the component constructors can access legacy fields set above
 	BuildableSpawnCBSE(built, buildable);
 
 	// -------------------------------------------------
 	// Function calls that may use components below here
 	// -------------------------------------------------
 
-	// Start construction.
+	// Start construction
 	if (builder->client) {
 		if (g_instantBuilding.Get()) {
-			// Build instantly in cheat mode.
-			// HACK: This causes animation issues and can result in built->creationTime < 0.
+			// Build instantly in cheat mode
+			// HACK: This causes animation issues and can result in built->creationTime < 0
 			built->creationTime -= attr->buildTime;
-		} else {
-			HealthComponent *healthComponent = built->entity->Get<HealthComponent>();
+		}
+		else {
+			HealthComponent* healthComponent = built->entity->Get<HealthComponent>();
 			healthComponent->SetHealth(healthComponent->MaxHealth() * BUILDABLE_START_HEALTH_FRAC);
 		}
 	}
 
 	// Free existing buildables
-	G_FreeMarkedBuildables( builder, readable, sizeof( readable ), buildnums, sizeof( buildnums ) );
+	G_FreeMarkedBuildables(builder, readable, sizeof(readable), buildnums, sizeof(buildnums));
 
 	// Add bot obstacles
-	if ( built->r.maxs[2] - built->r.mins[2] > 47.0f ) // HACK: Fixed jump height
+	if (built->r.maxs[2] - built->r.mins[2] > 47.0f) // HACK: Fixed jump height
 	{
 		// HACK: work around bots unable to reach armory due to
 		// navmesh margins in *some* situations.
-		// fixVal is choosen to work on all known cases:
+		// fixVal was choosen to work on all known cases:
 		// * 0.9 was not enough on urbanp2 but was on chasm
 		// * 0.8 was enough on both
 		// Note that said bug is not reported, but notably happens
 		// on chasm with default layout as of 0.52.1
-		glm::vec3 mins = VEC2GLM( built->r.mins );
-		glm::vec3 maxs = VEC2GLM( built->r.maxs );
+		glm::vec3 mins = VEC2GLM(built->r.mins);
+		glm::vec3 maxs = VEC2GLM(built->r.maxs);
 		constexpr float fixVal = 0.8;
 		mins[0] *= fixVal; mins[1] *= fixVal;
 		maxs[0] *= fixVal; maxs[1] *= fixVal;
 		mins += origin;
 		maxs += origin;
-		G_BotAddObstacle( mins, maxs, built->num() );
+		G_BotAddObstacle(mins, maxs, built->num());
 	}
 
-	G_AddEvent( built, EV_BUILD_CONSTRUCT, 0 );
+	G_AddEvent(built, EV_BUILD_CONSTRUCT, 0);
 
-	G_SetIdleBuildableAnim( built, BANIM_IDLE1 );
-	G_SetBuildableAnim( built, BANIM_CONSTRUCT, true );
+	G_SetIdleBuildableAnim(built, BANIM_IDLE1);
+	G_SetBuildableAnim(built, BANIM_CONSTRUCT, true);
 
-	trap_LinkEntity( built );
+	trap_LinkEntity(built);
 
-	if ( builder->client )
+	if (builder->client)
 	{
-	        // readable and the model name shouldn't need quoting
-		G_TeamCommand( (team_t) builder->client->pers.team,
-		               va( "print_tr %s %s %s %s", ( readable[ 0 ] ) ?
-						QQ( N_("$1$ ^2built^* by $2$^*, ^3replacing^* $3$") ) :
-						QQ( N_("$1$ ^2built^* by $2$$3$") ),
-		                   Quote( BG_Buildable( built->s.modelindex )->humanName ),
-		                   Quote( builder->client->pers.netname ),
-		                   Quote( readable ) ) );
-		G_LogPrintf( "Construct: %d %d %s%s: %s^* is building "
-		             "%s%s%s",
-		             builder->num(),
-		             built->num(),
-		             BG_Buildable( built->s.modelindex )->name,
-		             buildnums,
-		             builder->client->pers.netname,
-		             BG_Buildable( built->s.modelindex )->humanName,
-		             readable[ 0 ] ? ", replacing " : "",
-		             readable );
+		// readable and the model name shouldn't need quoting
+		G_TeamCommand((team_t)builder->client->pers.team,
+			va("print_tr %s %s %s %s", (readable[0]) ?
+				QQ(N_("$1$ ^2built^* by $2$^*, ^3replacing^* $3$")) :
+				QQ(N_("$1$ ^2built^* by $2$$3$")),
+				Quote(BG_Buildable(built->s.modelindex)->humanName),
+				Quote(builder->client->pers.netname),
+				Quote(readable)));
+		G_LogPrintf("Construct: %d %d %s%s: %s^* is building "
+			"%s%s%s",
+			builder->num(),
+			built->num(),
+			BG_Buildable(built->s.modelindex)->name,
+			buildnums,
+			builder->client->pers.netname,
+			BG_Buildable(built->s.modelindex)->humanName,
+			readable[0] ? ", replacing " : "",
+			readable);
 	}
 
-	if ( log )
+	if (log)
 	{
 		// HACK: Assume the buildable got build in full
-		built->momentumEarned = G_PredictMomentumForBuilding( built );
-		G_BuildLogSet( log, built );
+		built->momentumEarned = G_PredictMomentumForBuilding(built);
+		G_BuildLogSet(log, built);
 	}
 
-	if( builder->client )
-		Beacon::Tag( built, (team_t)builder->client->pers.team, true );
+	if (builder->client)
+		Beacon::Tag(built, (team_t)builder->client->pers.team, true);
 
 	return built;
 }
 
-bool G_BuildIfValid( gentity_t *ent, buildable_t buildable )
+bool G_BuildIfValid(gentity_t* ent, buildable_t buildable)
 {
 	float  dist;
 	vec3_t origin, normal;
 	int    groundEntNum;
 	vec3_t forward, aimDir;
 
-	BG_GetClientNormal( &ent->client->ps, normal);
-	AngleVectors( ent->client->ps.viewangles, aimDir, nullptr, nullptr );
-	ProjectPointOnPlane( forward, aimDir, normal );
-	VectorNormalize( forward );
-	dist = BG_Class( ent->client->ps.stats[ STAT_CLASS ] )->buildDist * DotProduct( forward, aimDir );
+	BG_GetClientNormal(&ent->client->ps, normal);
+	AngleVectors(ent->client->ps.viewangles, aimDir, nullptr, nullptr);
+	ProjectPointOnPlane(forward, aimDir, normal);
+	VectorNormalize(forward);
+	dist = BG_Class(ent->client->ps.stats[STAT_CLASS])->buildDist * DotProduct(forward, aimDir);
 
-	switch ( G_CanBuild( ent, buildable, dist, origin, normal, &groundEntNum ) )
+	switch (G_CanBuild(ent, buildable, dist, origin, normal, &groundEntNum))
 	{
-		case IBE_NONE:
-			SpawnBuildable( ent, buildable, VEC2GLM(origin), normal, ent->s.apos.trBase, groundEntNum );
-			G_SpendBudget( BG_Buildable( buildable )->team, BG_Buildable( buildable )->buildPoints );
-			return true;
+	case IBE_NONE:
+		SpawnBuildable(ent, buildable, VEC2GLM(origin), normal, ent->s.apos.trBase, groundEntNum);
+		G_SpendBudget(BG_Buildable(buildable)->team, BG_Buildable(buildable)->buildPoints);
+		return true;
 
-		case IBE_NOALIENBP:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_A_NOBP );
-			return false;
+	case IBE_NOALIENBP:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_A_NOBP);
+		return false;
 
-		case IBE_NOOVERMIND:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_A_NOOVMND );
-			return false;
+	case IBE_NOOVERMIND:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_A_NOOVMND);
+		return false;
 
-		case IBE_ONEOVERMIND:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_A_ONEOVERMIND );
-			return false;
+	case IBE_ONEOVERMIND:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_A_ONEOVERMIND);
+		return false;
 
-		case IBE_NOMORELEECHES:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_A_NOMORELEECHES );
-			return false;
+	case IBE_NOMORELEECHES:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_A_NOMORELEECHES);
+		return false;
 
-		case IBE_NORMAL:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_B_NORMAL );
-			return false;
+	case IBE_NORMAL:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_B_NORMAL);
+		return false;
 
-		case IBE_SURFACE:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_B_NORMAL );
-			return false;
+	case IBE_SURFACE:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_B_NORMAL);
+		return false;
 
-		case IBE_DISABLED:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_B_DISABLED );
-			return false;
+	case IBE_DISABLED:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_B_DISABLED);
+		return false;
 
-		case IBE_ONEREACTOR:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_H_ONEREACTOR );
-			return false;
+	case IBE_ONEREACTOR:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_H_ONEREACTOR);
+		return false;
 
-		case IBE_NOREACTOR:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_H_NOREACTOR );
-			return false;
+	case IBE_NOREACTOR:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_H_NOREACTOR);
+		return false;
 
-		case IBE_NOMOREDRILLS:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_H_NOMOREDRILLS );
-			return false;
+	case IBE_NOMOREDRILLS:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_H_NOMOREDRILLS);
+		return false;
 
-		case IBE_NOROOM:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_B_NOROOM );
-			return false;
+	case IBE_NOROOM:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_B_NOROOM);
+		return false;
 
-		case IBE_NOHUMANBP:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_H_NOBP );
-			return false;
+	case IBE_NOHUMANBP:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_H_NOBP);
+		return false;
 
-		case IBE_LASTSPAWN:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_B_LASTSPAWN );
-			return false;
+	case IBE_LASTSPAWN:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_B_LASTSPAWN);
+		return false;
 
-		case IBE_MAINSTRUCTURE:
-			G_TriggerMenu( ent->client->ps.clientNum, MN_B_MAINSTRUCTURE );
-			return false;
+	case IBE_MAINSTRUCTURE:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_B_MAINSTRUCTURE);
+		return false;
 
-		default:
-			break;
+	case IBE_TIMELIMIT:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_B_TIMELIMIT);
+		return false;
+
+	default:
+		break;
 	}
 
 	return false;
 }
 
-static gentity_t *FinishSpawningBuildable( gentity_t *ent, bool force )
+static gentity_t* FinishSpawningBuildable(gentity_t* ent, bool force)
 {
 	trace_t     tr;
 	vec3_t      normal, dest;
-	gentity_t   *built;
-	buildable_t buildable = (buildable_t) ent->s.modelindex;
+	gentity_t* built;
+	buildable_t buildable = (buildable_t)ent->s.modelindex;
 
-	if ( ent->s.origin2[ 0 ] || ent->s.origin2[ 1 ] || ent->s.origin2[ 2 ] )
+	if (ent->s.origin2[0] || ent->s.origin2[1] || ent->s.origin2[2])
 	{
-		VectorCopy( ent->s.origin2, normal );
+		VectorCopy(ent->s.origin2, normal);
 	}
-	else if ( BG_Buildable( buildable )->traj == trType_t::TR_BUOYANCY )
+	else if (BG_Buildable(buildable)->traj == trType_t::TR_BUOYANCY)
 	{
-		VectorSet( normal, 0.0f, 0.0f, -1.0f );
+		VectorSet(normal, 0.0f, 0.0f, -1.0f);
 	}
 	else
 	{
-		VectorSet( normal, 0.0f, 0.0f, 1.0f );
+		VectorSet(normal, 0.0f, 0.0f, 1.0f);
 	}
 
-	built = SpawnBuildable( ent, buildable, VEC2GLM( ent->s.pos.trBase ), normal, ent->s.angles, ENTITYNUM_NONE );
+	built = SpawnBuildable(ent, buildable, VEC2GLM(ent->s.pos.trBase), normal, ent->s.angles, ENTITYNUM_NONE);
 
-	// This particular function is used by buildables that skip construction.
+	// This particular function is used by buildables that skip construction
 	built->entity->Get<BuildableComponent>()->SetState(BuildableComponent::CONSTRUCTED);
 
 	/*built->spawned = true; //map entities are already spawned
@@ -1837,43 +2083,43 @@ static gentity_t *FinishSpawningBuildable( gentity_t *ent, bool force )
 	built->s.eFlags |= EF_B_SPAWNED;*/
 
 	// drop towards normal surface
-	VectorScale( built->s.origin2, -4096.0f, dest );
-	VectorAdd( dest, built->s.origin, dest );
+	VectorScale(built->s.origin2, -4096.0f, dest);
+	VectorAdd(dest, built->s.origin, dest);
 
-	trap_Trace( &tr, built->s.origin, built->r.mins, built->r.maxs, dest, built->num(),
-	            built->clipmask, 0 );
+	trap_Trace(&tr, built->s.origin, built->r.mins, built->r.maxs, dest, built->num(),
+		built->clipmask, 0);
 
-	if ( tr.startsolid && !force )
+	if (tr.startsolid && !force)
 	{
-		Log::Debug( "^3G_FinishSpawningBuildable: %s startsolid at %s",
-		          built->classname, vtos( built->s.origin ) );
-		Entities::Kill( built, MOD_SUICIDE );
-		G_FreeEntity( built );
+		Log::Debug("^3G_FinishSpawningBuildable: %s startsolid at %s",
+			built->classname, vtos(built->s.origin));
+		Entities::Kill(built, MOD_SUICIDE);
+		G_FreeEntity(built);
 		return nullptr;
 	}
 
 	//point items in the correct direction
-	VectorCopy( tr.plane.normal, built->s.origin2 );
+	VectorCopy(tr.plane.normal, built->s.origin2);
 
 	// allow to ride movers
 	built->s.groundEntityNum = tr.entityNum;
 
-	G_SetOrigin( built, VEC2GLM( tr.endpos ) );
+	G_SetOrigin(built, VEC2GLM(tr.endpos));
 
-	trap_LinkEntity( built );
+	trap_LinkEntity(built);
 
-	Beacon::Tag( built, (team_t)BG_Buildable( buildable )->team, true );
+	Beacon::Tag(built, (team_t)BG_Buildable(buildable)->team, true);
 
 	return built;
 }
 
-static void SpawnBuildableThink( gentity_t *ent )
+static void SpawnBuildableThink(gentity_t* ent)
 {
-	FinishSpawningBuildable( ent, false );
-	G_FreeEntity( ent );
+	FinishSpawningBuildable(ent, false);
+	G_FreeEntity(ent);
 }
 
-void G_SpawnBuildable( gentity_t *ent, buildable_t buildable )
+void G_SpawnBuildable(gentity_t* ent, buildable_t buildable)
 {
 	ent->s.modelindex = buildable;
 
@@ -1883,303 +2129,303 @@ void G_SpawnBuildable( gentity_t *ent, buildable_t buildable )
 	ent->think = SpawnBuildableThink;
 }
 
-void G_LayoutSave( const char *name )
+void G_LayoutSave(const char* name)
 {
-	char         map[ MAX_QPATH ];
-	char         fileName[ MAX_OSPATH ];
+	char         map[MAX_QPATH];
+	char         fileName[MAX_OSPATH];
 	fileHandle_t f;
 	int          len;
 	int          i;
-	gentity_t    *ent;
-	char         *s;
+	gentity_t* ent;
+	char* s;
 
-	trap_Cvar_VariableStringBuffer( "mapname", map, sizeof( map ) );
+	trap_Cvar_VariableStringBuffer("mapname", map, sizeof(map));
 
-	if ( !map[ 0 ] )
+	if (!map[0])
 	{
-		Log::Warn( "layoutsave: mapname is null" );
+		Log::Warn("layoutsave: mapname is null");
 		return;
 	}
 
-	Com_sprintf( fileName, sizeof( fileName ), "layouts/%s/%s.dat", map, name );
+	Com_sprintf(fileName, sizeof(fileName), "layouts/%s/%s.dat", map, name);
 
-	len = trap_FS_FOpenFile( fileName, &f, fsMode_t::FS_WRITE );
+	len = trap_FS_FOpenFile(fileName, &f, fsMode_t::FS_WRITE);
 
-	if ( len < 0 )
+	if (len < 0)
 	{
-		Log::Warn( "layoutsave: could not open %s", fileName );
+		Log::Warn("layoutsave: could not open %s", fileName);
 		return;
 	}
 
-	Log::Notice( "layoutsave: saving layout to %s", fileName );
+	Log::Notice("layoutsave: saving layout to %s", fileName);
 
-	for ( i = MAX_CLIENTS; i < level.num_entities; i++ )
+	for (i = MAX_CLIENTS; i < level.num_entities; i++)
 	{
-		ent = &level.gentities[ i ];
+		ent = &level.gentities[i];
 
-		if ( ent->s.eType != entityType_t::ET_BUILDABLE )
+		if (ent->s.eType != entityType_t::ET_BUILDABLE)
 		{
 			continue;
 		}
 
-		s = va( "%s %f %f %f %f %f %f %f %f %f %f %f %f\n",
-		        BG_Buildable( ent->s.modelindex )->name,
-		        ent->s.pos.trBase[ 0 ],
-		        ent->s.pos.trBase[ 1 ],
-		        ent->s.pos.trBase[ 2 ],
-		        ent->s.angles[ 0 ],
-		        ent->s.angles[ 1 ],
-		        ent->s.angles[ 2 ],
-		        ent->s.origin2[ 0 ],
-		        ent->s.origin2[ 1 ],
-		        ent->s.origin2[ 2 ],
-		        ent->s.angles2[ 0 ],
-		        ent->s.angles2[ 1 ],
-		        ent->s.angles2[ 2 ] );
-		trap_FS_Write( s, strlen( s ), f );
+		s = va("%s %f %f %f %f %f %f %f %f %f %f %f %f\n",
+			BG_Buildable(ent->s.modelindex)->name,
+			ent->s.pos.trBase[0],
+			ent->s.pos.trBase[1],
+			ent->s.pos.trBase[2],
+			ent->s.angles[0],
+			ent->s.angles[1],
+			ent->s.angles[2],
+			ent->s.origin2[0],
+			ent->s.origin2[1],
+			ent->s.origin2[2],
+			ent->s.angles2[0],
+			ent->s.angles2[1],
+			ent->s.angles2[2]);
+		trap_FS_Write(s, strlen(s), f);
 	}
 
-	trap_FS_FCloseFile( f );
+	trap_FS_FCloseFile(f);
 }
 
-int G_LayoutList( const char *map, char *list, int len )
+int G_LayoutList(const char* map, char* list, int len)
 {
 	// up to 128 single character layout names could fit in layouts
-	char fileList[( MAX_CVAR_VALUE_STRING / 2 ) * 5 ] = { "" };
-	char layouts[ MAX_CVAR_VALUE_STRING ] = { "" };
+	char fileList[(MAX_CVAR_VALUE_STRING / 2) * 5] = { "" };
+	char layouts[MAX_CVAR_VALUE_STRING] = { "" };
 	int  numFiles, i, fileLen = 0, listLen;
 	int  count = 0;
-	char *filePtr;
+	char* filePtr;
 
-	Q_strcat( layouts, sizeof( layouts ), S_BUILTIN_LAYOUT " " );
-	numFiles = trap_FS_GetFileList( va( "layouts/%s", map ), ".dat",
-	                                fileList, sizeof( fileList ) );
+	Q_strcat(layouts, sizeof(layouts), S_BUILTIN_LAYOUT " ");
+	numFiles = trap_FS_GetFileList(va("layouts/%s", map), ".dat",
+		fileList, sizeof(fileList));
 	filePtr = fileList;
 
-	for ( i = 0; i < numFiles; i++, filePtr += fileLen + 1 )
+	for (i = 0; i < numFiles; i++, filePtr += fileLen + 1)
 	{
-		fileLen = strlen( filePtr );
-		listLen = strlen( layouts );
+		fileLen = strlen(filePtr);
+		listLen = strlen(layouts);
 
-		if ( fileLen < 5 )
+		if (fileLen < 5)
 		{
 			continue;
 		}
 
 		// list is full, stop trying to add to it
-		if ( ( listLen + fileLen ) >= (int) sizeof( layouts ) )
+		if ((listLen + fileLen) >= (int)sizeof(layouts))
 		{
 			break;
 		}
 
-		Q_strcat( layouts,  sizeof( layouts ), filePtr );
-		listLen = strlen( layouts );
+		Q_strcat(layouts, sizeof(layouts), filePtr);
+		listLen = strlen(layouts);
 
 		ASSERT_GE(listLen, 4);
 		// strip extension and add space delimiter
-		layouts[ listLen - 4 ] = ' ';
-		layouts[ listLen - 3 ] = '\0';
+		layouts[listLen - 4] = ' ';
+		layouts[listLen - 3] = '\0';
 		count++;
 	}
 
-	if ( count != numFiles )
+	if (count != numFiles)
 	{
-		Log::Warn( "layout list was truncated to %d "
-		          "layouts, but %d layout files exist in layouts/%s/.",
-		          count, numFiles, map );
+		Log::Warn("layout list was truncated to %d "
+			"layouts, but %d layout files exist in layouts/%s/.",
+			count, numFiles, map);
 	}
 
-	Q_strncpyz( list, layouts, len );
+	Q_strncpyz(list, layouts, len);
 	return count + 1;
 }
 
-bool G_LayoutExists( Str::StringRef map, Str::StringRef layout )
+bool G_LayoutExists(Str::StringRef map, Str::StringRef layout)
 {
-	std::string path = Str::Format( "layouts/%s/%s.dat", map, layout );
-	return FS::PakPath::FileExists( path ) || FS::HomePath::FileExists( path );
+	std::string path = Str::Format("layouts/%s/%s.dat", map, layout);
+	return FS::PakPath::FileExists(path) || FS::HomePath::FileExists(path);
 }
 
 void G_LayoutSelect()
 {
-	char layouts[ MAX_CVAR_VALUE_STRING ];
-	char layouts2[ MAX_CVAR_VALUE_STRING ];
-	const char *layoutPtr;
-	char map[ MAX_QPATH ];
-	const char *layout;
+	char layouts[MAX_CVAR_VALUE_STRING];
+	char layouts2[MAX_CVAR_VALUE_STRING];
+	const char* layoutPtr;
+	char map[MAX_QPATH];
+	const char* layout;
 	int  cnt = 0;
 	int  layoutNum;
 
-	Q_strncpyz( layouts, g_layouts.Get().c_str(), sizeof( layouts ) );
-	trap_Cvar_VariableStringBuffer( "mapname", map, sizeof( map ) );
+	Q_strncpyz(layouts, g_layouts.Get().c_str(), sizeof(layouts));
+	trap_Cvar_VariableStringBuffer("mapname", map, sizeof(map));
 
 	// one time use cvar
 	g_layouts.Set("");
 
 	// pick from list of default layouts if provided
-	if ( !layouts[ 0 ] )
+	if (!layouts[0])
 	{
-		Q_strncpyz( layouts, g_defaultLayouts.Get().c_str(), sizeof( layouts ) );
+		Q_strncpyz(layouts, g_defaultLayouts.Get().c_str(), sizeof(layouts));
 	}
 
 	// pick an included layout at random if no list has been provided
-	if ( !layouts[ 0 ] && g_layoutAuto.Get() )
+	if (!layouts[0] && g_layoutAuto.Get())
 	{
-		G_LayoutList( map, layouts, sizeof( layouts ) );
+		G_LayoutList(map, layouts, sizeof(layouts));
 	}
 
 	// no layout specified
-	if ( !layouts[ 0 ] )
+	if (!layouts[0])
 	{
 		//use default layout if available
-		if ( G_LayoutExists( map, "default" ) )
+		if (G_LayoutExists(map, "default"))
 		{
-			strcpy( layouts, "default" );
+			strcpy(layouts, "default");
 		}
-		else if ( G_LayoutExists( map, "builtin" ) )
+		else if (G_LayoutExists(map, "builtin"))
 		{
-			strcpy( layouts, "builtin" );
+			strcpy(layouts, "builtin");
 		}
 		else
 		{
 			//use the map's builtin layout
-			Cvar::SetValue( "layout", "" );
+			Cvar::SetValue("layout", "");
 			return;
 		}
 	}
 
-	Q_strncpyz( layouts2, layouts, sizeof( layouts2 ) );
-	layoutPtr = &layouts2[ 0 ];
-	layouts[ 0 ] = '\0';
+	Q_strncpyz(layouts2, layouts, sizeof(layouts2));
+	layoutPtr = &layouts2[0];
+	layouts[0] = '\0';
 
-	while ( *(layout = COM_ParseExt( &layoutPtr, false )) )
+	while (*(layout = COM_ParseExt(&layoutPtr, false)))
 	{
-		if ( !Q_stricmp( layout, S_BUILTIN_LAYOUT ) )
+		if (!Q_stricmp(layout, S_BUILTIN_LAYOUT))
 		{
-			Q_strcat( layouts, sizeof( layouts ), layout );
-			Q_strcat( layouts, sizeof( layouts ), " " );
+			Q_strcat(layouts, sizeof(layouts), layout);
+			Q_strcat(layouts, sizeof(layouts), " ");
 			cnt++;
 			continue;
 		}
 
-		if ( G_LayoutExists( map, layout ) )
+		if (G_LayoutExists(map, layout))
 		{
-			Q_strcat( layouts, sizeof( layouts ), layout );
-			Q_strcat( layouts, sizeof( layouts ), " " );
+			Q_strcat(layouts, sizeof(layouts), layout);
+			Q_strcat(layouts, sizeof(layouts), " ");
 			cnt++;
 		}
 		else
 		{
-			Log::Warn( "Layout \"%s\" does not exist.", layout );
+			Log::Warn("Layout \"%s\" does not exist.", layout);
 		}
 	}
 
-	if ( !cnt )
+	if (!cnt)
 	{
-		Log::Warn( "None of the specified layouts could be found, using map default." );
-		Cvar::SetValue( "layout", "" );
+		Log::Warn("None of the specified layouts could be found, using map default.");
+		Cvar::SetValue("layout", "");
 		return;
 	}
 
-	layoutNum = ( rand() % cnt ) + 1;
-	Q_strncpyz( layouts2, layouts, sizeof( layouts2 ) );
-	layoutPtr = &layouts2[ 0 ];
+	layoutNum = (rand() % cnt) + 1;
+	Q_strncpyz(layouts2, layouts, sizeof(layouts2));
+	layoutPtr = &layouts2[0];
 
-	for ( cnt = 0; *(layout = COM_ParseExt( &layoutPtr, false )) && cnt < layoutNum; cnt++ )
+	for (cnt = 0; *(layout = COM_ParseExt(&layoutPtr, false)) && cnt < layoutNum; cnt++)
 	{
-		Q_strncpyz( level.layout, layout, sizeof( level.layout ) );
+		Q_strncpyz(level.layout, layout, sizeof(level.layout));
 	}
 
-	Log::Notice( "Using layout \"%s\" from list (%s).", level.layout, layouts );
-	trap_Cvar_Set( "layout", level.layout );
+	Log::Notice("Using layout \"%s\" from list (%s).", level.layout, layouts);
+	trap_Cvar_Set("layout", level.layout);
 }
 
-static void LayoutBuildItem( buildable_t buildable, vec3_t origin,
-                             vec3_t angles, vec3_t origin2, vec3_t angles2 )
+static void LayoutBuildItem(buildable_t buildable, vec3_t origin,
+	vec3_t angles, vec3_t origin2, vec3_t angles2)
 {
-	gentity_t *builder;
+	gentity_t* builder;
 
-	builder = G_NewEntity( NO_CBSE ); // this is a temp entity, not the actual buildable
-	VectorCopy( origin, builder->s.pos.trBase );
-	VectorCopy( angles, builder->s.angles );
-	VectorCopy( origin2, builder->s.origin2 );
-	VectorCopy( angles2, builder->s.angles2 );
-	G_SpawnBuildable( builder, buildable );
+	builder = G_NewEntity(NO_CBSE); // this is a temp entity, not the actual buildable
+	VectorCopy(origin, builder->s.pos.trBase);
+	VectorCopy(angles, builder->s.angles);
+	VectorCopy(origin2, builder->s.origin2);
+	VectorCopy(angles2, builder->s.angles2);
+	G_SpawnBuildable(builder, buildable);
 }
 
 void G_LayoutLoad()
 {
-	if ( !level.layout[ 0 ] || !Q_stricmp( level.layout, S_BUILTIN_LAYOUT ) )
+	if (!level.layout[0] || !Q_stricmp(level.layout, S_BUILTIN_LAYOUT))
 	{
 		return;
 	}
 
 	int f;
-	std::string path = Str::Format( "layouts/%s/%s.dat" , Cvar::GetValue( "mapname" ), level.layout );
-	int len = BG_FOpenGameOrPakPath( path, f );
-	if ( len < 0 )
+	std::string path = Str::Format("layouts/%s/%s.dat", Cvar::GetValue("mapname"), level.layout);
+	int len = BG_FOpenGameOrPakPath(path, f);
+	if (len < 0)
 	{
-		Log::Warn( "layout %s could not be opened", level.layout );
+		Log::Warn("layout %s could not be opened", level.layout);
 		return;
 	}
 
 	std::string data;
-	data.resize( len );
-	trap_FS_Read( &data[ 0 ], len, f );
-	trap_FS_FCloseFile( f );
+	data.resize(len);
+	trap_FS_Read(&data[0], len, f);
+	trap_FS_FCloseFile(f);
 
-	for ( Parse_WordListSplitter parse{std::move( data ), "\n"}; *parse; ++parse )
+	for (Parse_WordListSplitter parse{ std::move(data), "\n" }; *parse; ++parse)
 	{
-		char         buildName[ 128 ];
+		char         buildName[128];
 		vec3_t       origin;
 		vec3_t       angles;
 		vec3_t       origin2;
 		vec3_t       angles2;
 
-		int n = sscanf( *parse, "%127s %f %f %f %f %f %f %f %f %f %f %f %f",
-		                buildName,
-		                &origin[ 0 ], &origin[ 1 ], &origin[ 2 ],
-		                &angles[ 0 ], &angles[ 1 ], &angles[ 2 ],
-		                &origin2[ 0 ], &origin2[ 1 ], &origin2[ 2 ],
-		                &angles2[ 0 ], &angles2[ 1 ], &angles2[ 2 ] );
+		int n = sscanf(*parse, "%127s %f %f %f %f %f %f %f %f %f %f %f %f",
+			buildName,
+			&origin[0], &origin[1], &origin[2],
+			&angles[0], &angles[1], &angles[2],
+			&origin2[0], &origin2[1], &origin2[2],
+			&angles2[0], &angles2[1], &angles2[2]);
 
-		if ( n != 13 )
+		if (n != 13)
 		{
-			if ( n > 0 )
+			if (n > 0)
 			{
-				Log::Warn( "bad line in layout %s: '%s'", path, *parse );
+				Log::Warn("bad line in layout %s: '%s'", path, *parse);
 			}
 
 			continue;
 		}
 
-		const buildableAttributes_t *attr = BG_BuildableByName( buildName );
+		const buildableAttributes_t* attr = BG_BuildableByName(buildName);
 
-		if ( attr->number == BA_NONE )
+		if (attr->number == BA_NONE)
 		{
-			Log::Warn( "bad buildable name (%s) in layout. skipping", buildName );
+			Log::Warn("bad buildable name (%s) in layout. skipping", buildName);
 			continue;
 		}
 
-		LayoutBuildItem( attr->number, origin, angles, origin2, angles2 );
-		level.team[ attr->team ].layoutBuildPoints += attr->buildPoints;
+		LayoutBuildItem(attr->number, origin, angles, origin2, angles2);
+		level.team[attr->team].layoutBuildPoints += attr->buildPoints;
 	}
 }
 
-void G_BaseSelfDestruct( team_t team )
+void G_BaseSelfDestruct(team_t team)
 {
 	int       i;
-	gentity_t *ent;
+	gentity_t* ent;
 
-	for ( i = MAX_CLIENTS; i < level.num_entities; i++ )
+	for (i = MAX_CLIENTS; i < level.num_entities; i++)
 	{
-		ent = &level.gentities[ i ];
+		ent = &level.gentities[i];
 
-		if ( ent->s.eType != entityType_t::ET_BUILDABLE )
+		if (ent->s.eType != entityType_t::ET_BUILDABLE)
 		{
 			continue;
 		}
 
-		if ( ent->buildableTeam != team )
+		if (ent->buildableTeam != team)
 		{
 			continue;
 		}
@@ -2188,11 +2434,11 @@ void G_BaseSelfDestruct( team_t team )
 	}
 }
 
-buildLog_t *G_BuildLogNew( gentity_t *actor, buildFate_t fate )
+buildLog_t* G_BuildLogNew(gentity_t* actor, buildFate_t fate)
 {
-	buildLog_t *log = &level.buildLog[ level.buildId++ % MAX_BUILDLOG ];
+	buildLog_t* log = &level.buildLog[level.buildId++ % MAX_BUILDLOG];
 
-	if ( level.numBuildLogs < MAX_BUILDLOG )
+	if (level.numBuildLogs < MAX_BUILDLOG)
 	{
 		level.numBuildLogs++;
 	}
@@ -2201,68 +2447,68 @@ buildLog_t *G_BuildLogNew( gentity_t *actor, buildFate_t fate )
 	log->fate = fate;
 	log->actor = actor && actor->client ? actor->client->pers.namelog : nullptr;
 
-	if ( g_BPVampire.Get() ) {
-		log->humanBP = level.team[ TEAM_HUMANS ].totalBudget;
-		log->alienBP = level.team[ TEAM_ALIENS ].totalBudget;
+	if (g_BPVampire.Get()) {
+		log->humanBP = level.team[TEAM_HUMANS].totalBudget;
+		log->alienBP = level.team[TEAM_ALIENS].totalBudget;
 	}
 
 	return log;
 }
 
-void G_BuildLogSet( buildLog_t *log, gentity_t *ent )
+void G_BuildLogSet(buildLog_t* log, gentity_t* ent)
 {
 	log->buildableTeam = ent->buildableTeam;
-	log->modelindex = (buildable_t) ent->s.modelindex;
+	log->modelindex = (buildable_t)ent->s.modelindex;
 	log->markedForDeconstruction = ent->entity->Get<BuildableComponent>()->MarkedForDeconstruction();
 	log->builtBy = ent->builtBy;
 	log->momentumEarned = ent->momentumEarned;
-	VectorCopy( ent->s.pos.trBase, log->origin );
-	VectorCopy( ent->s.angles, log->angles );
-	VectorCopy( ent->s.origin2, log->origin2 );
-	VectorCopy( ent->s.angles2, log->angles2 );
+	VectorCopy(ent->s.pos.trBase, log->origin);
+	VectorCopy(ent->s.angles, log->angles);
+	VectorCopy(ent->s.origin2, log->origin2);
+	VectorCopy(ent->s.angles2, log->angles2);
 }
 
-void G_BuildLogAuto( gentity_t *actor, gentity_t *buildable, buildFate_t fate )
+void G_BuildLogAuto(gentity_t* actor, gentity_t* buildable, buildFate_t fate)
 {
-	G_BuildLogSet( G_BuildLogNew( actor, fate ), buildable );
+	G_BuildLogSet(G_BuildLogNew(actor, fate), buildable);
 }
 
-static void G_BuildLogRevertThink( gentity_t *ent )
+static void G_BuildLogRevertThink(gentity_t* ent)
 {
-	gentity_t *built;
+	gentity_t* built;
 	vec3_t    mins, maxs;
-	int       blockers[ MAX_GENTITIES ];
+	int       blockers[MAX_GENTITIES];
 	int       num;
 	int       victims = 0;
 	int       i;
 
-	if ( ent->suicideTime > 0 )
+	if (ent->suicideTime > 0)
 	{
-		BG_BuildableBoundingBox( ent->s.modelindex, mins, maxs );
-		VectorAdd( ent->s.pos.trBase, mins, mins );
-		VectorAdd( ent->s.pos.trBase, maxs, maxs );
-		num = trap_EntitiesInBox( mins, maxs, blockers, MAX_GENTITIES );
+		BG_BuildableBoundingBox(ent->s.modelindex, mins, maxs);
+		VectorAdd(ent->s.pos.trBase, mins, mins);
+		VectorAdd(ent->s.pos.trBase, maxs, maxs);
+		num = trap_EntitiesInBox(mins, maxs, blockers, MAX_GENTITIES);
 
-		for ( i = 0; i < num; i++ )
+		for (i = 0; i < num; i++)
 		{
-			gentity_t *targ;
+			gentity_t* targ;
 			vec3_t    push;
 
-			targ = g_entities + blockers[ i ];
+			targ = g_entities + blockers[i];
 
-			if ( targ->client )
+			if (targ->client)
 			{
-				float val = ( targ->client->ps.eFlags & EF_WALLCLIMB ) ? 300.0 : 150.0;
+				float val = (targ->client->ps.eFlags & EF_WALLCLIMB) ? 300.0 : 150.0;
 
-				VectorSet( push, crandom() * val, crandom() * val, random() * val );
-				VectorAdd( targ->client->ps.velocity, push, targ->client->ps.velocity );
+				VectorSet(push, crandom() * val, crandom() * val, random() * val);
+				VectorAdd(targ->client->ps.velocity, push, targ->client->ps.velocity);
 				victims++;
 			}
 		}
 
 		ent->suicideTime--;
 
-		if ( victims )
+		if (victims)
 		{
 			// still a blocker
 			ent->nextthink = level.time + FRAMETIME;
@@ -2270,73 +2516,73 @@ static void G_BuildLogRevertThink( gentity_t *ent )
 		}
 	}
 
-	built = FinishSpawningBuildable( ent, true );
+	built = FinishSpawningBuildable(ent, true);
 
 	// TODO: CBSE-ify. Currently ent is a pseudo entity that doesn't have a buildable component, so
-	//       we can't get rid of gentity_t.deconstruct yet.
+	//       we can't get rid of gentity_t.deconstruct yet
 	if (ent->deconMarkHack) {
-		// Note that this doesn't preserve original mark time.
+		// Note that this doesn't preserve original mark time
 		built->entity->Get<BuildableComponent>()->SetDeconstructionMark();
 	}
 
 	built->creationTime = built->s.time = 0;
 	built->momentumEarned = ent->momentumEarned;
-	G_KillBox( built );
+	G_KillBox(built);
 
-	G_LogPrintf( "revert: restore %d %s",
-	             built->num(), BG_Buildable( built->s.modelindex )->name );
+	G_LogPrintf("revert: restore %d %s",
+		built->num(), BG_Buildable(built->s.modelindex)->name);
 
-	G_FreeEntity( ent );
+	G_FreeEntity(ent);
 }
 
-void G_BuildLogRevert( int id )
+void G_BuildLogRevert(int id)
 {
-	buildLog_t *log = nullptr;
-	gentity_t  *ent;
+	buildLog_t* log = nullptr;
+	gentity_t* ent;
 	vec3_t     dist;
-	gentity_t  *buildable;
-	float      momentumChange[ NUM_TEAMS ] = { 0 };
+	gentity_t* buildable;
+	float      momentumChange[NUM_TEAMS] = { 0 };
 
 	level.numBuildablesForRemoval = 0;
 
 	level.numBuildLogs -= level.buildId - id;
 
-	while ( level.buildId > id )
+	while (level.buildId > id)
 	{
-		log = &level.buildLog[ --level.buildId % MAX_BUILDLOG ];
+		log = &level.buildLog[--level.buildId % MAX_BUILDLOG];
 
-		switch ( log->fate )
+		switch (log->fate)
 		{
 		case BF_CONSTRUCT:
-			for ( int entityNum = MAX_CLIENTS; entityNum < level.num_entities; entityNum++ )
+			for (int entityNum = MAX_CLIENTS; entityNum < level.num_entities; entityNum++)
 			{
-				ent = &g_entities[ entityNum ];
+				ent = &g_entities[entityNum];
 
-				if ( ( ( ent->s.eType == entityType_t::ET_BUILDABLE && Entities::IsAlive( ent ) ) ||
-					   ( ent->s.eType == entityType_t::ET_GENERAL && ent->think == G_BuildLogRevertThink ) ) &&
-					 ent->s.modelindex == log->modelindex )
+				if (((ent->s.eType == entityType_t::ET_BUILDABLE && Entities::IsAlive(ent)) ||
+					(ent->s.eType == entityType_t::ET_GENERAL && ent->think == G_BuildLogRevertThink)) &&
+					ent->s.modelindex == log->modelindex)
 				{
-					VectorSubtract( ent->s.pos.trBase, log->origin, dist );
+					VectorSubtract(ent->s.pos.trBase, log->origin, dist);
 
-					if ( VectorLengthSquared( dist ) <= 2.0f )
+					if (VectorLengthSquared(dist) <= 2.0f)
 					{
-						if ( ent->s.eType == entityType_t::ET_BUILDABLE )
+						if (ent->s.eType == entityType_t::ET_BUILDABLE)
 						{
-							G_LogPrintf( "revert: remove %d %s",
-										 ent->num(), BG_Buildable( ent->s.modelindex )->name );
+							G_LogPrintf("revert: remove %d %s",
+								ent->num(), BG_Buildable(ent->s.modelindex)->name);
 
 							// HACK: set max health to refund all BP and avoid rewarding attackers
-							auto &health = *ent->entity->Get<HealthComponent>();
-							health.SetHealth( health.MaxHealth() );
+							auto& health = *ent->entity->Get<HealthComponent>();
+							health.SetHealth(health.MaxHealth());
 
-							G_Deconstruct( ent, nullptr, MOD_BUILDLOG_REVERT );
+							G_Deconstruct(ent, nullptr, MOD_BUILDLOG_REVERT);
 						}
 						else
 						{
 							// Free a pseudo-entity (see the destruction case below)
-							G_FreeBudget( log->buildableTeam, BG_Buildable( ent->s.modelindex )->buildPoints, 0 );
-							momentumChange[ log->buildableTeam ] -= log->momentumEarned;
-							G_FreeEntity( ent );
+							G_FreeBudget(log->buildableTeam, BG_Buildable(ent->s.modelindex)->buildPoints, 0);
+							momentumChange[log->buildableTeam] -= log->momentumEarned;
+							G_FreeEntity(ent);
 						}
 
 						break;
@@ -2347,22 +2593,22 @@ void G_BuildLogRevert( int id )
 
 		case BF_DECONSTRUCT:
 		case BF_REPLACE:
-				momentumChange[ log->buildableTeam ] += log->momentumEarned;
-				DAEMON_FALLTHROUGH;
+			momentumChange[log->buildableTeam] += log->momentumEarned;
+			DAEMON_FALLTHROUGH;
 
-		// Destruction. TODO: try to unqueue BP if applicable
+			// Destruction. TODO: try to unqueue BP if applicable
 		case BF_DESTROY:
 		case BF_TEAMKILL:
 		case BF_AUTO:
-			G_SpendBudget( log->buildableTeam, BG_Buildable( log->modelindex )->buildPoints );
+			G_SpendBudget(log->buildableTeam, BG_Buildable(log->modelindex)->buildPoints);
 
 			// Spawn buildable
-			// HACK: Uses legacy pseudo entity. TODO: CBSE-ify.
-			buildable = G_NewEntity( NO_CBSE );
-			VectorCopy( log->origin, buildable->s.pos.trBase );
-			VectorCopy( log->angles, buildable->s.angles );
-			VectorCopy( log->origin2, buildable->s.origin2 );
-			VectorCopy( log->angles2, buildable->s.angles2 );
+			// HACK: Uses legacy pseudo entity. TODO: CBSE-ify
+			buildable = G_NewEntity(NO_CBSE);
+			VectorCopy(log->origin, buildable->s.pos.trBase);
+			VectorCopy(log->angles, buildable->s.angles);
+			VectorCopy(log->origin2, buildable->s.origin2);
+			VectorCopy(log->angles2, buildable->s.angles2);
 			buildable->s.modelindex = log->modelindex;
 			buildable->deconMarkHack = log->markedForDeconstruction;
 			buildable->builtBy = log->builtBy;
@@ -2373,16 +2619,16 @@ void G_BuildLogRevert( int id )
 		}
 	}
 
-	if ( g_BPVampire.Get() && log != nullptr ) {
-		level.team[ TEAM_HUMANS ].totalBudget = log->humanBP;
-		level.team[ TEAM_ALIENS ].totalBudget = log->alienBP;
+	if (g_BPVampire.Get() && log != nullptr) {
+		level.team[TEAM_HUMANS].totalBudget = log->humanBP;
+		level.team[TEAM_ALIENS].totalBudget = log->alienBP;
 
-		G_UpdateBPVampire( -1 );
+		G_UpdateBPVampire(-1);
 	}
 
-	for ( int team = TEAM_NONE + 1; team < NUM_TEAMS; ++team )
+	for (int team = TEAM_NONE + 1; team < NUM_TEAMS; ++team)
 	{
-		G_AddMomentumGenericStep( (team_t) team, momentumChange[ team ] );
+		G_AddMomentumGenericStep((team_t)team, momentumChange[team]);
 	}
 
 	G_AddMomentumEnd();

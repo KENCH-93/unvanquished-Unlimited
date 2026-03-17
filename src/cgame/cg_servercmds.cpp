@@ -96,7 +96,6 @@ static void CG_BPVampire()
 
 static void CG_PrintBPMessage_f()
 {
-	// cg.bpMessage = TranslateText_Internal( false, 1 ); // Fuck do you mean it's not found?
 	cg.bpMessage = CG_Argv( 1 );
 }
 
@@ -294,8 +293,6 @@ static void CG_ConfigStringModified()
 
 	// look up the individual string that was modified
 	str = CG_ConfigString( num );
-
-	//Log::Debug("configstring modification %i: %s", num, str);
 
 	// do something with it if necessary
 	if ( num == CS_MUSIC )
@@ -589,6 +586,11 @@ static void CG_Menu( int menuType, int arg )
 			longMsg = _("Your team has decided to admit defeat and concede the game: "
 			            "There's no point in building anything anymore.");
 			shortMsg = _("Cannot build after admitting defeat");
+			break;
+
+		case MN_B_TIMELIMIT:
+			longMsg = _("The build phase is over. No more structures can be placed after 20 minutes.");
+			shortMsg = _("Build phase over (20 min)");
 			break;
 
 		case MN_H_NOBP:

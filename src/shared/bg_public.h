@@ -481,6 +481,7 @@ enum itemBuildError_t
   IBE_DISABLED,         // building has been disabled for team
   IBE_LASTSPAWN,        // may not replace last spawn with non-spawn
   IBE_MAINSTRUCTURE,    // may not replace main structure with other buildable
+  IBE_TIMELIMIT,        // build phase is over (20 min elapsed)
 
   IBE_MAXERRORS
 };
@@ -693,6 +694,28 @@ enum buildable_t
   BA_H_DRILL,
 
   BA_H_REACTOR,
+  BA_H_CRATE, //build sup for mod
+
+  // New platform/decoration buildables (stacking mod)
+  BA_H_CONTAINER,
+  BA_H_PILLAR,
+  BA_H_PLANK,
+  BA_H_BRICKH,
+  BA_H_FLAGH,
+
+  BA_A_BAMBOO,
+  BA_A_BRICKA,
+  BA_A_BUSH,
+  BA_A_FLOWER,
+  BA_A_GRASS,
+  BA_A_ROCK,
+  BA_A_TREE,
+  BA_A_FLAGA,
+  BA_A_BRIDGE,
+
+  BA_H_SPRINGBOARD, // jump pad (stacking mod)
+  BA_A_SPRINGBOARD, // alien jump pad (stacking mod)
+  BA_A_SPIKE_TRAP,  // contact damage trap (stacking mod)
 
   BA_NUM_BUILDABLES
 };
@@ -879,6 +902,7 @@ enum dynMenu_t
   MN_B_DISABLED,
   MN_B_REVOKED,
   MN_B_SURRENDER,
+  MN_B_TIMELIMIT,
 
   //alien build
   MN_A_ONEOVERMIND,

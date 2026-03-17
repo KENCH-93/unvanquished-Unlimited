@@ -1,5 +1,6 @@
 #include "common/Common.h"
 #include "BuildableComponent.h"
+#include "../Entities.h"
 
 BuildableComponent::BuildableComponent(Entity& entity, HealthComponent& r_HealthComponent,
 	ThinkingComponent& r_ThinkingComponent, TeamComponent& r_TeamComponent)
@@ -7,7 +8,8 @@ BuildableComponent::BuildableComponent(Entity& entity, HealthComponent& r_Health
 	, state(CONSTRUCTING)
 	, constructionHasFinished(false)
 	, marked(false)
-	, protectAnimationUntil(-1) {
+	, protectAnimationUntil(-1)
+	, buildTimeBonusAccum(0) {
 	REGISTER_THINKER(Think, ThinkingComponent::SCHEDULER_AVERAGE, 100);
 
 	// TODO: Make power state a member variable.
@@ -84,9 +86,9 @@ void BuildableComponent::HandleDie(gentity_t* killer, meansOfDeath_t meansOfDeat
 		}
 	}
 
-	// If destroyed violently, add all build points to queue.
-	if (meansOfDeath != MOD_DECONSTRUCT && meansOfDeath != MOD_REPLACE && meansOfDeath != MOD_BUILDLOG_REVERT) {
-		G_FreeBudget(team, 0, BG_Buildable(entity.oldEnt->s.modelindex)->buildPoints);
+	// Return build points when destroyed by enemies (not on deconstruction, which already refunds via G_FreeBudget).
+	if (meansOfDeath != MOD_DECONSTRUCT && meansOfDeath != MOD_REPLACE) {
+		G_FreeBudget(team, BG_Buildable(entity.oldEnt->s.modelindex)->buildPoints, 0);
 	}
 }
 
@@ -97,15 +99,33 @@ void BuildableComponent::Think(int timeDelta) {
 			case CONSTRUCTING: {
 				int constructionTime = BG_Buildable(entity.oldEnt->s.modelindex)->buildTime;
 
-				if (entity.oldEnt->creationTime + constructionTime < level.time) {
+				// Check for a nearby alive alien tree: grants 2x build speed.
+				// TREE_BUILD_BOOST_RANGE is defined in bg_gameplay.cpp (shared with cgame for the range marker).
+				bool nearTree = false;
+				gentity_t* other = nullptr;
+				while ((other = G_IterateEntitiesWithinRadius(other, VEC2GLM(entity.oldEnt->s.origin), TREE_BUILD_BOOST_RANGE))) {
+					if (other != entity.oldEnt && other->s.modelindex == BA_A_TREE &&
+					    other->spawned && !Entities::IsDead(other)) {
+						nearTree = true;
+						break;
+					}
+				}
+				if (nearTree) {
+					buildTimeBonusAccum = std::min(buildTimeBonusAccum + timeDelta, constructionTime);
+				}
+
+				if (entity.oldEnt->creationTime + constructionTime < level.time + buildTimeBonusAccum) {
 					// Finish construction.
 					state = CONSTRUCTED;
 
-					// Award momentum.
-					G_AddMomentumForBuilding(entity.oldEnt);
+					// Award momentum (skip for tree: its high build point cost would give too much momentum).
+					if (entity.oldEnt->s.modelindex != BA_A_TREE) {
+						G_AddMomentumForBuilding(entity.oldEnt);
+					}
 				} else {
-					// Gain health while constructing.
-					entity.Heal(GetHealthComponent().MaxHealth() * ((float)timeDelta / (float)constructionTime)
+					// Gain health while constructing (2x faster near a tree).
+					int effectiveTimeDelta = nearTree ? timeDelta * 2 : timeDelta;
+					entity.Heal(GetHealthComponent().MaxHealth() * ((float)effectiveTimeDelta / (float)constructionTime)
 					            * (1.0f - BUILDABLE_START_HEALTH_FRAC), nullptr);
 				}
 			} break;

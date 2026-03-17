@@ -255,16 +255,18 @@ void CG_UpdateBuildableRangeMarkerMask()
 		     ( 1 << BA_A_OVERMIND ) | ( 1 << BA_A_SPAWN ) |
 		     ( 1 << BA_A_ACIDTUBE ) | ( 1 << BA_A_TRAPPER ) |
 		     ( 1 << BA_A_HIVE ) | ( 1 << BA_A_LEECH ) |
-		     ( 1 << BA_A_BOOSTER ); // TODO: add spiker
+		     ( 1 << BA_A_BOOSTER ) | ( 1 << BA_A_TREE ); // TODO: add spiker
 
 	constexpr int buildables_human =
 		     ( 1 << BA_H_REACTOR ) | ( 1 << BA_H_MGTURRET ) |
-		     ( 1 << BA_H_ROCKETPOD ) | ( 1 << BA_H_DRILL );
+		     ( 1 << BA_H_ROCKETPOD ) | ( 1 << BA_H_DRILL ) |
+		     ( 1 << BA_H_CRATE );
 
 	constexpr int buildables_support =
 		     ( 1 << BA_A_OVERMIND ) | ( 1 << BA_A_SPAWN ) |
-		     ( 1 << BA_A_LEECH ) | ( 1 << BA_A_BOOSTER ) |
-		     ( 1 << BA_H_REACTOR ) | ( 1 << BA_H_DRILL );
+		     ( 1 << BA_A_LEECH ) | ( 1 << BA_A_BOOSTER ) | ( 1 << BA_A_TREE ) |
+		     ( 1 << BA_H_REACTOR ) | ( 1 << BA_H_DRILL ) |
+		     ( 1 << BA_H_CRATE );
 
 	constexpr int buildables_offensive =
 		     ( 1 << BA_A_ACIDTUBE ) | ( 1 << BA_A_TRAPPER ) |

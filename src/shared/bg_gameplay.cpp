@@ -94,17 +94,17 @@ const float CREEP_ARMOUR_MODIFIER = 0.75f;
 const int   CREEP_SCALEDOWN_TIME = 3000;
 
 const float BARRICADE_SHRINKPROP = 0.25f;
-const int   BARRICADE_SHRINKTIMEOUT = 500;
+const int   BARRICADE_SHRINKTIMEOUT = 5000;
 
 const int   BOOST_TIME = 20000;
 const int   BOOST_WARN_TIME = 15000;
 const int   BOOST_REPEAT_ANIM = 2000;
 
-const float ACIDTUBE_RANGE = 300.0f;
+const float ACIDTUBE_RANGE = 600.0f;
 
 const float SPIKER_SENSE_RANGE = 250.0f;
 
-const float TRAPPER_RANGE = 400.0f;
+const float TRAPPER_RANGE = 600.0f;
 
 const float HIVE_SENSE_RANGE = 500.0f;
 const float HIVE_SPEED = 320.0f;
@@ -124,6 +124,7 @@ const float ALIENSENSE_BORDER_FRAC = 0.2f;
 
 const float REGEN_BOOSTER_RANGE = 200.0f;
 const float REGEN_TEAMMATE_RANGE = 300.0f;
+const float TREE_BUILD_BOOST_RANGE = 400.0f;
 
 const int   ALIEN_SPAWN_REPEAT_TIME = 10000;
 
@@ -178,7 +179,7 @@ const float RADAR_RANGE = 1000.0f;
  */
 
 const int   MGTURRET_ATTACK_PERIOD = 125;
-const float MGTURRET_RANGE = 350;
+const float MGTURRET_RANGE = 500;
 const int   MGTURRET_SPREAD = 200;
 
 const float ROCKETPOD_RANGE = 1300;
@@ -200,7 +201,7 @@ const int   STAMINA_MAX = 30000;
 const int   STAMINA_MEDISTAT_RESTORE = 450;
 const int   STAMINA_LEVEL1SLOW_TAKE = 6;
 
-const int   HUMAN_SPAWN_REPEAT_TIME = 10000;
+const int   HUMAN_SPAWN_REPEAT_TIME = 1;
 
 const int   HUMAN_BUILDABLE_REGEN_WAIT = 5000;
 
@@ -268,10 +269,10 @@ const int   DEFAULT_FREEKILL_PERIOD = 120;
 
 // resources
 const float RGS_RANGE = 1000.0f;
-const int   DEFAULT_BP_INITIAL_BUDGET = 80;
-const int   DEFAULT_BP_BUDGET_PER_MINER = 50;
-const int   DEFAULT_BP_RECOVERY_INITIAL_RATE = 16;
-const int   DEFAULT_BP_RECOVERY_RATE_HALF_LIFE = 10;
+const int   DEFAULT_BP_INITIAL_BUDGET = 100;
+const int   DEFAULT_BP_BUDGET_PER_MINER = 500;
+const int   DEFAULT_BP_RECOVERY_INITIAL_RATE = 4;
+const int   DEFAULT_BP_RECOVERY_RATE_HALF_LIFE = 30;
 
 // momentum
 const float MOMENTUM_MAX = 300.0f;

@@ -1129,11 +1129,12 @@ static void SP_worldspawn()
 	G_SpawnStringIntoCVar( "humanAllowBuilding", g_humanAllowBuilding );
 	G_SpawnStringIntoCVar( "alienAllowBuilding", g_alienAllowBuilding );
 
-	G_SpawnStringIntoCVar( "BPInitialBudget", g_buildPointInitialBudget );
-	G_SpawnStringIntoCVar( "BPInitialBudgetHumans", g_BPInitialBudgetHumans );
-	G_SpawnStringIntoCVar( "BPInitialBudgetAliens", g_BPInitialBudgetAliens );
-	G_SpawnStringIntoCVar( "BPBudgetPerMiner", g_buildPointBudgetPerMiner );
-	G_SpawnStringIntoCVar( "BPRecoveryRateHalfLife", g_buildPointRecoveryRateHalfLife );
+	// BP cvars are controlled by the mod, not by map worldspawn.
+	g_buildPointInitialBudget.Reset();
+	g_BPInitialBudgetHumans.Reset();
+	g_BPInitialBudgetAliens.Reset();
+	g_buildPointBudgetPerMiner.Reset();
+	g_buildPointRecoveryRateHalfLife.Reset();
 
 	InitDisabledItemCvars();
 	InitTacticBehaviorsCvar();

@@ -21,6 +21,12 @@ void MiningComponent::HandlePrepareNetCode() {
 }
 
 void MiningComponent::HandleFinishConstruction() {
+	// Only drills and leeches are resource miners.
+	buildable_t buildable = buildable_t(entity.oldEnt->s.modelindex);
+	if (buildable != BA_H_DRILL && buildable != BA_A_LEECH) {
+		return;
+	}
+
 	active = true;
 
 	// Now that we are active, calculate the current efficiency.
@@ -47,19 +53,9 @@ void MiningComponent::HandleDie(gentity_t* /*killer*/, meansOfDeath_t /*meansOfD
 	G_UpdateBuildPointBudgets();
 }
 
-float MiningComponent::InterferenceMod(float distance) {
-	if (RGS_RANGE <= 0.0f) return 1.0f;
-	if (distance > 2.0f * RGS_RANGE) return 1.0f;
-
-	// q is the ratio of the part of a sphere with radius RGS_RANGE that intersects
-	// with another sphere of equal size and given distance
-	float dr = distance / RGS_RANGE;
-	float q  = ((dr * dr * dr) - 12.0f * dr + 16.0f) / 16.0f;
-
-	// Two miners together should mine at a rate proportional to the volume of the
-	// union of their areas of effect. If more miners intersect, this is just an
-	// approximation that tends to punish cluttering of miners.
-	return ((1.0f - q) + 0.5f * q);
+float MiningComponent::InterferenceMod(float /*distance*/) {
+	// No interference: distance between miners has no impact on BP output.
+	return 1.0f;
 }
 
 MiningComponent::Efficiencies MiningComponent::FindEfficiencies(

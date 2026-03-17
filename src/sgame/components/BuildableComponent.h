@@ -100,6 +100,8 @@ class BuildableComponent: public BuildableComponentBase {
 
 		bool constructionHasFinished;
 
+		int buildTimeBonusAccum; /**< Accumulated bonus ms from nearby alien tree (2x build speed). */
+
 		bool marked;
 		int  markTime;
 

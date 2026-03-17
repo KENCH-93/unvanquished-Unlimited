@@ -28,6 +28,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "common/FileSystem.h"
 #include "shared/parse.h"
 #include "cg_local.h"
+#include <float.h>
 
 #include "EntityCache.h"
 
@@ -800,6 +801,11 @@ static bool CG_GetBuildableRangeMarkerProperties( buildable_t bType, rangeMarker
 			shc = SHC_GREY;
 			break;
 
+		case BA_A_TREE:
+			*range = TREE_BUILD_BOOST_RANGE;
+			shc = SHC_LIGHT_GREEN;
+			break;
+
 		default:
 			return false;
 	}
@@ -1069,7 +1075,7 @@ static void CG_PositionAndOrientateBuildable( const vec3_t angles, const vec3_t 
 
 	VectorMA( inOrigin, -TRACE_DEPTH, normal, end );
 
-	CG_CapTrace( &tr, inOrigin, mins, maxs, end, skipNumber, MASK_DEADSOLID, 0 );
+	CG_CapTrace( &tr, inOrigin, mins, maxs, end, skipNumber, MASK_PLAYERSOLID, 0 );
 
 	fraction = tr.fraction;
 	if ( tr.startsolid )
@@ -1136,84 +1142,147 @@ CG_GhostBuildable
 //
 // buildableInfo is a 16 bits integer, with a valid buildable_t on the 8 lower
 // bits, and a mask on the 8 higher bits (see SB_BUILDABLE_STATE_MASK).
+
+static void CG_StackGhostLikeServer( buildable_t buildable, vec3_t origin )
+{
+	if ( !cg.snap )
+		return;
+
+	vec3_t gMins, gMaxs;
+	BG_BuildableBoundingBox( buildable, gMins, gMaxs );
+
+	vec3_t ourMins, ourMaxs;
+	VectorAdd( origin, gMins, ourMins );
+	VectorAdd( origin, gMaxs, ourMaxs );
+
+	float ourBottomZ = ourMins[2];
+
+	float bestTopZ = -1e9f;
+	bool found = false;
+
+	for ( int i = 0; i < MAX_GENTITIES; i++ )
+	{
+		centity_t *cent = &cg_entities[i];
+
+		if ( !cent->valid )
+			continue;
+
+		if ( cent->currentState.eType != entityType_t::ET_BUILDABLE )
+			continue;
+
+		vec3_t obMins, obMaxs, oMin, oMax;
+		BG_BuildableBoundingBox( (buildable_t)cent->currentState.modelindex, obMins, obMaxs );
+		VectorAdd( cent->lerpOrigin, obMins, oMin );
+		VectorAdd( cent->lerpOrigin, obMaxs, oMax );
+
+		// Check XY bounding box overlap
+		bool xOverlap = ( ourMaxs[0] > oMin[0] ) && ( ourMins[0] < oMax[0] );
+		bool yOverlap = ( ourMaxs[1] > oMin[1] ) && ( ourMins[1] < oMax[1] );
+
+		if ( !xOverlap || !yOverlap )
+		{
+			// No strict XY overlap — try horizontal distance fallback
+			float dx = origin[0] - cent->lerpOrigin[0];
+			float dy = origin[1] - cent->lerpOrigin[1];
+			float horizDist = sqrtf( dx * dx + dy * dy );
+
+			float ourRadius = ( gMaxs[0] - gMins[0] ) * 0.5f;
+			float otherRadius = ( obMaxs[0] - obMins[0] ) * 0.5f;
+
+			if ( horizDist > ourRadius + otherRadius )
+				continue;
+		}
+
+		float otherTopZ = oMax[2];
+
+		if ( otherTopZ < ourBottomZ - 2.0f || otherTopZ > ourBottomZ + 50.0f )
+			continue;
+
+		if ( otherTopZ > bestTopZ )
+		{
+			bestTopZ = otherTopZ;
+			found = true;
+		}
+	}
+
+	if ( found )
+	{
+		origin[2] = bestTopZ - gMins[2];
+	}
+}
+
 void CG_GhostBuildable( int buildableInfo )
 {
-	playerState_t *ps;
-	vec3_t        angles, entity_origin;
-	vec3_t        mins, maxs;
-	trace_t       tr;
-	float         scale;
+	playerState_t *ps = &cg.predictedPlayerState;
 	buildable_t   buildable = (buildable_t)( buildableInfo & SB_BUILDABLE_MASK );
-	ASSERT( BA_NONE < buildable && buildable < BA_NUM_BUILDABLES );
+
+	if ( buildable <= BA_NONE || buildable >= BA_NUM_BUILDABLES )
+		return;
+
 	const buildableModelConfig_t *bmc = BG_BuildableModelConfig( buildable );
 
-	ps = &cg.predictedPlayerState;
+	int reason = SB_BUILDABLE_TO_IBE( buildableInfo );
 
-	refEntity_t ent{};
-	ent.renderfx = RF_FIRST_PERSON; // Don't draw in portals
+	vec3_t mins, maxs, angles, entity_origin;
+	trace_t tr;
 
 	BG_BuildableBoundingBox( buildable, mins, maxs );
-
 	BG_PositionBuildableRelativeToPlayer( ps, mins, maxs, CG_Trace, entity_origin, angles, &tr );
 
-	if ( cg_rangeMarkerForBlueprint.Get() && tr.entityNum != ENTITYNUM_NONE )
-	{
-		CG_DrawBuildableRangeMarker( buildable, entity_origin, tr.plane.normal, 1.0f );
-	}
+	refEntity_t ent{};
+	ent.reType = refEntityType_t::RT_MODEL;
+	ent.renderfx = RF_NOSHADOW;
 
 	CG_PositionAndOrientateBuildable( angles, entity_origin, tr.plane.normal, ps->clientNum,
 	                                  mins, maxs, ent.axis, ent.origin );
 
-	//offset on the Z axis if required
+	CG_StackGhostLikeServer( buildable, ent.origin );
+
+	// Apply model zOffset AFTER stacking
 	VectorMA( ent.origin, bmc->zOffset, tr.plane.normal, ent.origin );
 
 	VectorCopy( ent.origin, ent.oldorigin );  // don't positionally lerp at all
 
 	ent.hModel = cg_buildables[ buildable ].models[ 0 ];
 
-	int reason = SB_BUILDABLE_TO_IBE( buildableInfo );
-	if ( reason == IBE_NONE ) // can build
-	{
-		ent.customShader = cgs.media.greenBuildShader;
-	}
-	else if ( reason == IBE_NORMAL || reason == IBE_NOROOM || reason == IBE_SURFACE )
-	{
+	// Ghost color: green if placeable, red otherwise (no yellow — stacking
+	// always overlaps the buildable underneath so local clip is meaningless)
+	if ( reason != IBE_NONE )
 		ent.customShader = cgs.media.redBuildShader;
-	}
 	else
-	{
-		ent.customShader = cgs.media.yellowBuildShader;
-	}
+		ent.customShader = cgs.media.greenBuildShader;
 
-	scale = bmc->modelScale;
+	// Scale + rotation
+	float scale = bmc->modelScale;
 	if ( !scale ) scale = 1.0f;
-
-	if ( cg_buildables[ buildable ].md5 )
-	{
-		// trap_R_BuildSkeleton( &ent.skeleton, cg_buildables[ buildable ].animations[ BANIM_IDLE1 ].handle, 0, 0, 0, false );
-		// CG_TransformSkeleton( &ent.skeleton, scale );
-		ent.animationHandle = cg_buildables[buildable].animations[BANIM_IDLE1].handle;
-		ent.startFrame = 0;
-		ent.endFrame = 0;
-		ent.lerp = 0;
-		ent.clearOrigin = 0;
-		ent.scale = scale;
-	}
-
-	// Apply rotation from config.
-	CG_ApplyModelRotationToAxis( VEC2GLM( bmc->modelRotation ), ent.axis );
 
 	if ( scale != 1.0f )
 	{
 		VectorScale( ent.axis[ 0 ], scale, ent.axis[ 0 ] );
 		VectorScale( ent.axis[ 1 ], scale, ent.axis[ 1 ] );
 		VectorScale( ent.axis[ 2 ], scale, ent.axis[ 2 ] );
-
 		ent.nonNormalizedAxes = true;
 	}
 	else
 	{
 		ent.nonNormalizedAxes = false;
+	}
+
+	CG_ApplyModelRotationToAxis( VEC2GLM( bmc->modelRotation ), ent.axis );
+
+	// Build skeleton for MD5/IQM models (0.56 API: engine-side skeleton)
+	if ( cg_buildables[ buildable ].md5 )
+	{
+		animation_t *anim = &cg_buildables[ buildable ].animations[ BANIM_IDLE1 ];
+		if ( anim->handle )
+		{
+			ent.animationHandle = anim->handle;
+			ent.startFrame = anim->firstFrame;
+			ent.endFrame = anim->firstFrame;
+			ent.lerp = 0;
+			ent.clearOrigin = anim->clearOrigin;
+			ent.scale = scale;
+		}
 	}
 
 	// add to refresh list
@@ -2424,7 +2493,7 @@ void CG_Buildable( centity_t *cent )
 }
 
 // maybe move this to shared/ and add a prototype?
-static bool IsMainBuildable(buildable_t buildable)
+bool IsMainBuildable(buildable_t buildable)
 {
 	return buildable == BA_A_OVERMIND || buildable == BA_H_REACTOR;
 }
@@ -2449,5 +2518,5 @@ float CG_DistanceToBase()
 	const centity_t *ent = CG_LookupMainBuildable();
 	if (!ent)
 		return 1e+37f; // in accordance to sgame
-	return Distance(cg.predictedPlayerEntity.lerpOrigin, ent->lerpOrigin);
+	return Distance(cg.predictedPlayerState.origin, ent->lerpOrigin);
 }

@@ -2046,6 +2046,7 @@ void     CG_AlienBuildableDying( buildable_t buildable, vec3_t origin );
 void     CG_AlienBuildableExplosion( vec3_t origin, vec3_t dir );
 const centity_t *CG_LookupMainBuildable();
 float    CG_DistanceToBase();
+bool IsMainBuildable(buildable_t buildable);
 
 // cg_animation.cpp
 int CG_AnimNumber( int anim );
