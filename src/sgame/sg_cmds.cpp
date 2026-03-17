@@ -3046,6 +3046,14 @@ static void Cmd_Build_f( gentity_t *ent )
 	}
 	else
 	{
+		Log::Notice("BUILD FAIL: buildable=%d weapon=%d weaponBit=%d maskMatch=%d disabled=%d unlocked=%d",
+			buildable,
+			ent->client->ps.weapon,
+			(1 << ent->client->ps.weapon),
+			buildable != BA_NONE ? !!((1 << ent->client->ps.weapon) & BG_Buildable(buildable)->buildWeapon) : 0,
+			buildable != BA_NONE ? (int)BG_BuildableDisabled(buildable) : -1,
+			buildable != BA_NONE ? (int)BG_BuildableUnlocked(buildable) : -1);
+
 		G_TriggerMenu( ent->client->ps.clientNum, MN_B_CANNOT );
 	}
 }

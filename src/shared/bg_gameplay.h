@@ -98,6 +98,7 @@ extern const float ALIENSENSE_BORDER_FRAC; // In this outer fraction of the rang
 
 extern const float REGEN_BOOSTER_RANGE;
 extern const float REGEN_TEAMMATE_RANGE;
+extern const float TREE_BUILD_BOOST_RANGE;
 
 extern const int   ALIEN_SPAWN_REPEAT_TIME;
 

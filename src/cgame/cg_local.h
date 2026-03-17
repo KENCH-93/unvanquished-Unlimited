@@ -2037,6 +2037,7 @@ void        CG_InitClasses();
 //
 void     CG_GhostBuildable( int buildableInfo );
 void     CG_Buildable( centity_t *cent );
+float CG_DistanceToBase();
 void     CG_BuildableStatusParse( const char *filename, buildStat_t *bs );
 void     CG_DrawBuildableStatus();
 void     CG_InitBuildables();
@@ -2046,6 +2047,7 @@ void     CG_AlienBuildableDying( buildable_t buildable, vec3_t origin );
 void     CG_AlienBuildableExplosion( vec3_t origin, vec3_t dir );
 const centity_t *CG_LookupMainBuildable();
 float    CG_DistanceToBase();
+bool IsMainBuildable(buildable_t buildable);
 
 //
 // cg_animation.c

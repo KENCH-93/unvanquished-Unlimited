@@ -2429,57 +2429,24 @@ public:
 			const char *msg = nullptr;
 			Color::Color color;
 
-			// The efficiency and budget deltas are signed values that are encode as the least and
-			// most significant byte of the de-facto short ps->stats[STAT_PREDICTION], respectively.
-			// The efficiency delta is a value between -1 and 1, the budget delta is an integer
-			// between -128 and 127.
-			float deltaEfficiency    = (float)(signed char)(ps->stats[STAT_PREDICTION] & 0xff) / (float)0x7f;
-			int   deltaBudget        = (int)(signed char)(ps->stats[STAT_PREDICTION] >> 8);
+			// STAT_PREDICTION holds the direct BP gain per miner (no interference mechanic).
+			int deltaBudget = ps->stats[STAT_PREDICTION];
 
-			int   deltaEfficiencyPct = (int)(deltaEfficiency * 100.0f);
-
-			if ( deltaEfficiencyPct != lastDeltaEfficiencyPct_ ||
-			     deltaBudget        != lastDeltaBudget_ )
+			if ( deltaBudget != lastDeltaBudget_ )
 			{
-				if        ( deltaBudget < 0 ) {
-					color = Color::Red;
-					// Icon U+E000
-					msg = va( "<span class='material-icon error'>\xee\x80\x80</span> You are losing build points!"
-					          " Build the %s%s further apart for greater efficiency.",
-					          BG_Buildable( buildable )->humanName, pluralSuffix_[ buildable ].c_str() );
-				} else if ( deltaBudget < cgs.buildPointBudgetPerMiner / 10 ) {
-					color = Color::Orange;
-					// Icon U+E002
-					msg = va( "<span class='material-icon warning'>\xee\x80\x82</span> Minimal build point gain."
-					          " Build the %s%s further apart for greater efficiency.",
-					          BG_Buildable( buildable )->humanName, pluralSuffix_[ buildable ].c_str() );
-				} else if ( deltaBudget < cgs.buildPointBudgetPerMiner / 2 ) {
-					color = Color::Yellow;
-					// Icon U+E002
-					msg = va( "<span class='material-icon warning'>\xee\x80\x82</span> Subpar build point gain."
-					          " Build the %s%s further apart for greater efficiency.",
-					          BG_Buildable( buildable )->humanName, pluralSuffix_[ buildable ].c_str() );
-				} else {
-					color = Color::Green;
-				}
+				color = Color::Green;
 
-				char deltaEfficiencyPctStr[64];
 				char deltaBudgetStr[64];
-
-				Q_strncpyz(deltaEfficiencyPctStr, CG_Rocket_QuakeToRML(va(
-					"%s%+d%%", Color::ToString(color).c_str(), deltaEfficiencyPct
-				)), 64);
-
 				Q_strncpyz(deltaBudgetStr, CG_Rocket_QuakeToRML(va(
 					"%s%+d", Color::ToString(color).c_str(), deltaBudget
 				)), 64);
 
 				SetInnerRML(va(
-					"%s EFFICIENCY<br/>%s BUILD POINTS%s%s",
-					deltaEfficiencyPctStr, deltaBudgetStr, msg ? "<br/>" : "", msg ? msg : ""
+					"%s BUILD POINTS<br/>Unlimited range",
+					deltaBudgetStr
 				));
 
-				lastDeltaEfficiencyPct_ = deltaEfficiencyPct;
+				lastDeltaEfficiencyPct_ = 0;
 				lastDeltaBudget_        = deltaBudget;
 			}
 		}

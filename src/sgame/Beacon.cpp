@@ -594,6 +594,9 @@ namespace Beacon //this should eventually become a class
 					return false;
 				if( ent->buildableTeam == team )
 					return false;
+				// Spike trap is a hidden alien trap -- don't reveal it via radar
+				if( (buildable_t)ent->s.modelindex == BA_A_SPIKE_TRAP )
+					return false;
 				return true;
 
 			case entityType_t::ET_PLAYER:

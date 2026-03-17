@@ -60,6 +60,29 @@ static const buildableName_t bg_buildableNameList[] =
 	{ BA_H_MEDISTAT,  "medistat",  "team_human_medistat"  },
  	{ BA_H_DRILL,     "drill",     "team_human_drill"     },
 	{ BA_H_REACTOR,   "reactor",   "team_human_reactor"   },
+	{ BA_H_CRATE,     "crate",     "team_human_crate"     },
+
+	// New platform/decoration buildables (stacking mod)
+	{ BA_H_CONTAINER, "container", "team_human_container" },
+	{ BA_H_PILLAR,    "pillar",    "team_human_pillar"    },
+	{ BA_H_PLANK,     "plank",     "team_human_plank"     },
+	{ BA_H_BRICKH,    "brickh",    "team_human_brickh"    },
+	{ BA_H_FLAGH,     "flagh",     "team_human_flagh"     },
+
+	{ BA_A_BAMBOO,    "bamboo",    "team_alien_bamboo"    },
+	{ BA_A_BRICKA,    "bricka",    "team_alien_bricka"    },
+	{ BA_A_BUSH,      "bush",      "team_alien_bush"      },
+	{ BA_A_FLOWER,    "flower",    "team_alien_flower"    },
+	{ BA_A_GRASS,     "grass",     "team_alien_grass"     },
+	{ BA_A_ROCK,      "rock",      "team_alien_rock"      },
+	{ BA_A_TREE,      "tree",      "team_alien_tree"      },
+	{ BA_A_FLAGA,     "flaga",     "team_alien_flaga"     },
+	{ BA_A_BRIDGE,    "bridge",    "team_alien_bridge"    },
+
+	{ BA_H_SPRINGBOARD, "springboard",       "team_human_springboard"       },
+	{ BA_A_SPRINGBOARD, "springboard_alien", "team_alien_springboard_alien" },
+	{ BA_A_SPIKE_TRAP,  "spike_trap",        "team_alien_spike_trap"        },
+
 	// Add repeater here for Tremulous compatibility. You cannot actually build it.
 	{ BA_H_DRILL,     "repeater",  "team_human_repeater"  },
 };
@@ -1825,13 +1848,14 @@ void BG_PositionBuildableRelativeToPlayer( playerState_t *ps,
 	VectorCopy( entityOrigin, targetOrigin );
 
 	//so buildings can be placed facing slopes
-	VectorMA( entityOrigin, 32, playerNormal, entityOrigin );
+	VectorMA(entityOrigin, 32, playerNormal, entityOrigin);
 
 	//so buildings drop to floor
-	VectorMA( targetOrigin, -128, playerNormal, targetOrigin );
+	VectorMA(targetOrigin, -128, playerNormal, targetOrigin);
 
 	// The mask is MASK_DEADSOLID on purpose to avoid collisions with other entities
-	( *trace )( tr, entityOrigin, mins, maxs, targetOrigin, ps->clientNum, MASK_DEADSOLID, 0 );
+	// Modif serv : MASK_PLAYERSOLID
+	( *trace )( tr, entityOrigin, mins, maxs, targetOrigin, ps->clientNum, MASK_PLAYERSOLID, 0 );
 	VectorCopy( tr->endpos, outOrigin );
 	vectoangles( forward, outAngles );
 }

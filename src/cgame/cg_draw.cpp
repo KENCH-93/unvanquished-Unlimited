@@ -370,6 +370,11 @@ static void CG_Draw2D()
 		CG_DrawBuildableStatus();
 	}
 
+	if (cg.snap->ps.stats[STAT_BUILDABLE] & SB_BUILDABLE_MASK)
+	{
+		CG_GhostBuildable(cg.snap->ps.stats[STAT_BUILDABLE]);
+	}
+
 	// get an up-to-date list of beacons
 	CG_RunBeacons();
 

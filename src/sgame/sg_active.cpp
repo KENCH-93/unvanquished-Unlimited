@@ -969,22 +969,8 @@ static void ClientTimerActions( gentity_t *ent, int msec )
 
 					if ( buildable == BA_H_DRILL || buildable == BA_A_LEECH )
 					{
-						float deltaEff = G_RGSPredictEfficiencyDelta(dummy, team);
-						int   deltaBP  = (int)(level.team[team].totalBudget + deltaEff *
-						                       g_buildPointBudgetPerMiner.Get()) -
-						                 (int)(level.team[team].totalBudget);
-
-						signed char deltaEffNetwork = (signed char)((float)0x7f * deltaEff);
-						signed char deltaBPNetwork  = (signed char)deltaBP;
-
-						unsigned int deltasNetwork = (unsigned char)deltaEffNetwork |
-						                             (unsigned char)deltaBPNetwork << 8;
-
-						// The efficiency and budget deltas are signed values that are encode as the
-						// least and most significant byte of the de-facto short
-						// ps->stats[STAT_PREDICTION], respectively. The efficiency delta is a value
-						// between -1 and 1, the budget delta is an integer between -128 and 127.
-						client->ps.stats[STAT_PREDICTION] = (int)deltasNetwork;
+						// Each miner always gives the full budget at 100% efficiency (no interference).
+						client->ps.stats[STAT_PREDICTION] = g_buildPointBudgetPerMiner.Get();
 					}
 
 					// Let the client know which buildables will be removed by building
