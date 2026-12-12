@@ -187,6 +187,9 @@ const int   ROCKETPOD_ATTACK_PERIOD = 1000;
 
 const float ROCKET_TURN_ANGLE = 8.0f;
 
+const int   TESLA_SLOW_TIME = 1000;
+const float TESLA_SLOW_MOD = 0.7f;
+
 /*
  * HUMAN misc
  */

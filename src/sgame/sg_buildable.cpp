@@ -400,9 +400,28 @@ static void HSpringboard_Touch(gentity_t* self, gentity_t* other)
 	G_SetBuildableAnim(self, BANIM_ATTACK1, false);
 }
 
-// Tesla Generator: zaps nearby aliens periodically (more aggressive than reactor).
-static const float TESLA_RANGE  = 300.0f;
-static const float TESLA_DAMAGE = 50.0f; // damage per second at point blank
+// Tesla Generator: zaps nearby aliens twice per second. Small aliens take heavy
+// damage, big ones little; every alien hit is slowed for TESLA_SLOW_TIME.
+static const float TESLA_RANGE = 300.0f;
+
+// Damage of one zap at point blank, by alien class. It falls to 30% at the edge
+// of TESLA_RANGE.
+static float Tesla_ZapDamage(class_t alienClass)
+{
+	switch (alienClass)
+	{
+	case PCL_ALIEN_LEVEL0:       return 30.0f; // dretch, 30 hp
+	case PCL_ALIEN_BUILDER0:
+	case PCL_ALIEN_BUILDER0_UPG: return 25.0f; // granger, 50 / 75 hp
+	case PCL_ALIEN_LEVEL1:       return 25.0f; // mantis, 75 hp
+	case PCL_ALIEN_LEVEL2:
+	case PCL_ALIEN_LEVEL2_UPG:   return 10.0f; // marauder, 150 / 175 hp
+	case PCL_ALIEN_LEVEL3:
+	case PCL_ALIEN_LEVEL3_UPG:   return 6.0f;  // goon, 200 / 250 hp
+	case PCL_ALIEN_LEVEL4:       return 5.0f;  // tyrant, 350 hp
+	default:                     return 25.0f;
+	}
+}
 
 static void Tesla_Think(gentity_t* self)
 {
@@ -411,45 +430,40 @@ static void Tesla_Think(gentity_t* self)
 	if (!self->spawned || Entities::IsDead(self) || !self->powered)
 		return;
 
-	float baseDamage = TESLA_DAMAGE * 0.5f; // 500ms tick
 	bool hitAny = false;
 
-	for (int i = 0; i < level.num_entities; i++)
-	{
-		gentity_t* target = &g_entities[i];
+	// Visits only live alien entities: disconnected client slots are skipped.
+	ForEntities<AlienClassComponent>([&](Entity& other, AlienClassComponent&) {
+		gentity_t* target = other.oldEnt;
 
-		if (!target->client || !target->entity)
-			continue;
-
-		if (target->client->pers.team != TEAM_ALIENS)
-			continue;
-
-		if (Entities::IsDead(target))
-			continue;
-
-		if (target->flags & FL_NOTARGET)
-			continue;
+		if (Entities::IsDead(other) || (target->flags & FL_NOTARGET))
+			return;
 
 		float distance = G_Distance(self, target);
 
 		if (distance >= TESLA_RANGE)
-			continue;
+			return;
 
 		if (!G_LineOfSight(self, target, MASK_SOLID, false))
-			continue;
+			return;
 
-		float damage = baseDamage * (1.0f - (0.7f * distance / TESLA_RANGE));
+		class_t alienClass = static_cast<class_t>(target->client->ps.stats[STAT_CLASS]);
+		float damage = Tesla_ZapDamage(alienClass) * (1.0f - (0.7f * distance / TESLA_RANGE));
 
 		// Tesla trail visual effect
 		gentity_t* trail = G_NewTempEntity(VEC2GLM(self->s.origin), EV_TESLATRAIL);
 		trail->s.otherEntityNum = self->num();
 		trail->s.clientNum = target->num();
 
-		target->Damage(damage, self, VEC2GLM(self->s.origin), Util::nullopt,
-		               DAMAGE_NO_LOCDAMAGE, MOD_REACTOR);
+		// Slow the alien down (applied in PM_CmdScale, cleared in ClientThink_real)
+		target->client->ps.stats[STAT_STATE2] |= SS2_TESLASLOW;
+		target->client->lastTeslaSlowTime = level.time;
+
+		other.Damage(damage, self, VEC2GLM(self->s.origin), Util::nullopt,
+		             DAMAGE_NO_LOCDAMAGE, MOD_REACTOR);
 
 		hitAny = true;
-	}
+	});
 
 	if (hitAny)
 		G_SetBuildableAnim(self, BANIM_ATTACK1, false);
