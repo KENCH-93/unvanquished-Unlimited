@@ -50,6 +50,7 @@ NEW_DATA_DIRS = [
     "textures/niveus",
     "textures/arachnid2",
     "models/tremulous/buildables/tesla",
+    "gfx/decor",                     # bush/grass particle sprites
 ]
 
 BUILDABLES = [
@@ -68,6 +69,8 @@ NEW_DATA_FILES = [
     "scripts/buildables.shader",
     "scripts/crate.shader",
     "scripts/shaderlist.txt",
+    # particles — loaded automatically from scripts/*.particle
+    "scripts/decor.particle",
     # UI — circlemenu layout fix (dynamic radius for many buildables)
     "ui/lua/util.lua",
     "ui/human_build.rml",
