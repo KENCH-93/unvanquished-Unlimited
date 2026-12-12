@@ -46,7 +46,7 @@ Produces `build/{cgame,sgame}-amd64.nexe` (unstripped) and `*-stripped.nexe`. A 
 python3 package_mod.py <version>        # e.g. 0.7 -> build/mod-anarchy_0.7.dpk
 ```
 
-- **A version number is never reused.** Clients cache paks by name: two different files with the same name break downloads. Already used: 0.1 to 0.6 (0.4 circulated in March without being kept). The script refuses to overwrite an existing `build/mod-anarchy_<version>.dpk`.
+- **A version number is never reused.** Clients cache paks by name: two different files with the same name break downloads. Already used: 0.1 to 0.8 (0.4 circulated in March without being kept). The script refuses to overwrite an existing `build/mod-anarchy_<version>.dpk`.
 - The script checks each nexe against its own sources (`src/<module>` + `src/shared`) and stops on a stale build.
 - It ships the **unstripped** nexe: their symbols are what make crash dumps readable (see "Debugging a server crash").
 - Data is copied from `unvanquished_src.dpkdir/` **only** for the paths listed in `NEW_DATA_DIRS` / `NEW_DATA_FILES` (the per-buildable files come from the `BUILDABLES` list). A new data file must be added there, or it is silently left out of the package.
@@ -149,7 +149,7 @@ Entities are sets of components, code-generated from `src/sgame/entities.yaml` i
 
 - Human passive buildables (crate, container, pillar, plank, brickh, flagh), the Tesla and the human springboard spawn as `DrillEntity`. In `entities.yaml` a Drill requires `Mining`: **each of them mines build points like a real drill**.
 - Alien passive buildables, the alien springboard and the spike trap spawn as `AlienPassiveEntity`.
-- Active behavior is attached in the spawn switch of `sg_buildable.cpp`: Tesla → `Tesla_Think` (zaps aliens in range twice per second, kills are logged as `MOD_REACTOR`), springboards → `HSpringboard_Touch`, spike trap → `SpikeTrap_Touch`.
+- Active behavior is attached in the spawn switch of `sg_buildable.cpp`: Tesla → `Tesla_Think` (see "Tesla" in the gameplay rules), springboards → `HSpringboard_Touch`, spike trap → `SpikeTrap_Touch`.
 
 ### Adding a buildable
 
@@ -164,23 +164,25 @@ Entities are sets of components, code-generated from `src/sgame/entities.yaml` i
 
 - **zOffset:** RCZ models have their base at Z=0 → `zOffset 0`. The crate model is centered on Z=0 → `zOffset 20` (half height). Check the MD3 geometry origin before setting it.
 - **`animation.cfg`:** exactly 16 entries (`BANIM_IDLE1` … `BANIM_DESTROYED_UNPOWERED`), each `firstFrame numFrames loopFrames fps`. The old Tremulous/RCZ 14-entry format causes a parse error. **`sound.cfg`:** 16 entries of `enabled looped`.
+- **Only idle and destroyed entries loop.** `loopFrames` is 0 or equal to `numFrames`; it must be 0 on the one-shot entries (POWERDOWN, POWERUP, ATTACK, SPAWN, PAIN, DESTROY): a looping one-shot never ends, so the client never goes back to the idle animation. A negative `numFrames` plays the frames backwards.
+- **Tesla (`tesla.md3`, 35 frames):** 0-7 the head rises, 7-30 spark loop around the ball (frame 31 = frame 7), 32 ball without spark, 33 big arc (ATTACK1), 34 rubble. IDLE1 is `7 24 24 15`, CONSTRUCT `0 8 0 10`.
 - **Growth animations:** several alien models go from frame 0 (seed, invisible) to a fully grown last frame. `BANIM_IDLE1` must point at the grown frame and `BANIM_CONSTRUCT` animate from 0:
 
 | Buildable | Frames | BANIM_IDLE1 | BANIM_CONSTRUCT |
 |-----------|--------|-------------|-----------------|
-| grass     | 44     | `6 16 16 8` (wind loop) | `0 6 0 8` |
-| bush      | 2      | `1 1 1 10`  | `0 2 0 2`       |
 | rock      | 2      | `1 1 1 10`  | `0 2 0 2`       |
 | flower    | 3      | `2 1 1 10`  | `0 3 0 3`       |
 | tree      | 23     | `22 1 1 10` | `0 23 0 5`      |
 
   The MD3 frame count is the little-endian int32 at offset 76.
-- **Grass:** custom Blender model (source `.blend` kept outside the repo, exported to `grass.md3` + 512² `grass.tga`), 44 frames in 2 surfaces: 0-5 grow, 6-21 wind loop, 22-35 parts/returns, 36-43 lies down. Base at Z=-20 → `zOffset 17`. An animation.cfg exported next to the .blend uses the old 14-entry format: convert it before copying.
-- **Grass has no collision:** `BA_A_GRASS` uses `r.contents = CUSTOM_CONTENTS_NOCOLLIDE_BUILDABLE` (`BIT(9)`, `src/sgame/CustomSurfaceFlags.h`), so players, bullets and bots pass through; only the deconstruct trace (`G_GetDeconstructibleBuildable`) hits it. Grass is skipped as a stacking support in `G_CanBuild`, `SpawnBuildable`, `CG_StackGhostLikeServer` and `CG_BuildSolidList`. `CG_HideGrassForLocalAlien()` hides a grass patch for an alien within 96u horizontally / -32..128u vertically.
+- **Grass and bush:** custom Blender models (sources `.blend` kept outside the repo, exported to `.md3` + `.tga`), 54 frames each: 0-15 staged growth, 16-31 wind loop (IDLE1 `16 16 16 8` for grass, `16 16 16 4` for bush), 32-45 rustle (ATTACK1/PAIN), 46-53 lies down (DESTROY), 53 dead. `zOffset` 17 (grass) and 15 (bush). The growth does not follow the server's one-shot BANIM_CONSTRUCT: the client maps the build progress (`es->time` + build time) onto the CONSTRUCT frame range read from animation.cfg. An animation.cfg exported next to a .blend may use the old 14-entry format: convert it before copying.
+- **Grass and bush have no collision:** `G_IsNoCollideDecor()` (`sg_buildable.cpp`) gives `BA_A_GRASS` and `BA_A_BUSH` `r.contents = CUSTOM_CONTENTS_NOCOLLIDE_BUILDABLE` (`BIT(9)`, `src/sgame/CustomSurfaceFlags.h`), so players, bullets and bots pass through; only the deconstruct trace (`G_GetDeconstructibleBuildable`) hits them. They are skipped as stacking supports in `G_CanBuild`, `SpawnBuildable`, `CG_StackGhostLikeServer` and `CG_BuildSolidList`.
+- **Grass and bush client effects** (`cg_buildable.cpp`, `cg_weapons.cpp`): a living player moving inside one plays ATTACK1 client-side (rustle); a local alien inside sees it through the translucent `bush_inside` / `grass_inside` shaders; a bullet crossing one emits `particles/buildables/decor/{bush_leaves,grass_blades}` (`scripts/decor.particle`, sprites in `gfx/decor/`), for shotgun pellets and the hitscan weapons listed in `CG_IsHitscanWeapon()` (aim axis only: the client does not know the spread).
 
 ## Gameplay rules in code
 
 - **Build points:** `g_BPInitialBudget`, `g_BPInitialBudgetHumans`, `g_BPInitialBudgetAliens`, `g_BPBudgetPerMiner` and the recovery half-life are reset to their code defaults at every map load (`sg_spawn.cpp`, "BP cvars are controlled by the mod"). A value set in `server.cfg` or the console lasts only until the next map. Default initial budget: `DEFAULT_BP_INITIAL_BUDGET` (100) in `src/shared/bg_gameplay.cpp`.
+- **Tesla:** zaps every alien in line of sight within 300u twice per second (`Tesla_Think`, `sg_buildable.cpp`); kills are logged as `MOD_REACTOR`. Damage per zap at point blank comes from `Tesla_ZapDamage()` by class (dretch 30, granger and mantis 25, marauder 10, goon 6, tyrant 5, unknown class 25) and falls to 30% at the edge of the range. Every alien hit gets `SS2_TESLASLOW`: speed ×`TESLA_SLOW_MOD` (0.7) in `PM_CmdScale`, cleared `TESLA_SLOW_TIME` (1 s) after the last zap in `ClientThink_real`. Cost: 10 BP.
 - **Sudden death:** no building after 20 minutes of match time (`level.suddenDeathTime`, `sg_main.cpp`; `G_CanBuild` returns `IBE_TIMELIMIT`). The server command `extend_suddendeath <minutes>` pushes it back.
 
 ## Data files
@@ -220,7 +222,7 @@ Custom icons follow the base game style: white flat silhouette on a transparent 
 ## Known bugs fixed (do not reintroduce)
 
 - **`/pubkey_identify` crash** (also upstream): `Cmd_Pubkey_Identify_f` read `pers.admin` of an unregistered player (null). The `!admin` test comes first in the condition.
-- **Tesla crash when an alien leaves**: `Tesla_Think` hit a disconnected client slot (see "Client slots after a disconnect"). It skips `!target->entity`.
+- **Tesla crash when an alien leaves**: `Tesla_Think` hit a disconnected client slot (see "Client slots after a disconnect"). It now iterates with `ForEntities<AlienClassComponent>`, which never visits such slots.
 - **`tr3` uninitialized** in `G_CanBuild()` caused random `IBE_NOROOM`; removed.
 - **`BG_PositionBuildableRelativeToPlayer` called twice** in `G_CanBuild()`; duplicate removed.
 - **Ghost invisible when stacked**: missing MD5 skeleton (`trap_R_BuildSkeleton()` + `CG_TransformSkeleton()`).
@@ -232,10 +234,12 @@ Custom icons follow the base game style: white flat silhouette on a transparent 
 - **Alien plants invisible after construction**: `BANIM_IDLE1` on the seed frame.
 - **Grass white or one-sided**: missing `cull none` / `alphaFunc GE128`.
 - **Container top / plank / bridge front without texture**: corrupted or missing CRN files (see Textures).
+- **Tesla spark frozen around the ball**: `animation.cfg` held IDLE1 on one frame (14) and made every one-shot entry loop (see the Tesla frame map in the model rules).
 
 ## Ideas not done yet
 
-- Rewrite `Tesla_Think` with `ForEntities<AlienClassComponent>` like `ReactorComponent::Think`: it scans every entity slot twice per second per Tesla.
+- The second stage of the `tesla_main` shader uses `models/tremulous/buildables/overmind/ref2`, which is in the dpkdir but not in `package_mod.py`, nor in the base game paks: the reflection is missing in game.
+- Other `animation.cfg` files (bush, grass, rock, flower, tree) still have looping one-shot entries (POWERDOWN, POWERUP, SPAWN, sometimes PAIN); harmless while those entries show the idle loop or frame.
 - The client stacking loop over all `MAX_GENTITIES` entries may be heavy.
 - Stacking on sloped surfaces (`tr.plane.normal` not vertical) and 3+ levels are untested.
 - Merge upstream 0.56.2 (66 commits, 120 files since 0.56.1).
