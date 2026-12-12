@@ -1,31 +1,37 @@
+#!/usr/bin/env python3
 """
-package_mod.py — Packages mod-anarchy_0.3.dpk for deployment.
+package_mod.py — Builds the mod-anarchy_<version>.dpk package.
 
 Usage:
-    python package_mod.py
+    python3 package_mod.py <version>          e.g. python3 package_mod.py 0.5
 
-Run this AFTER compiling NaCl nexe files:
-    cd build && make -j1
+Run this AFTER compiling the NaCl nexe files:
+    ninja -C build
 
 What it does:
-1. Verifies nexe files are up-to-date (newer than source files)
-2. Creates mod-anarchy_0.3.dpk (ZIP) with nexe + all new data
-3. Copies to server homepath and HTTP download server
+1. Checks the version number (never reuse a published version: players keep
+   old files in their cache and a same-name/different-content pak breaks downloads)
+2. Verifies the nexe files are newer than every source file in src/
+3. Creates build/mod-anarchy_<version>.dpk (a ZIP) with the nexe + the mod's data
+
+Deployment to the server is done separately (see tools/deploy-mx.sh).
 """
 
-import zipfile, os, shutil, sys
-from pathlib import Path
+import re
+import sys
+import zipfile
 from datetime import datetime
+from pathlib import Path
 
-# ─── Paths ───────────────────────────────────────────────────────────────────
-ROOT       = Path("C:/dev/Unvanquished")
-BUILD      = ROOT / "build"
-DPKDIR     = ROOT / "unvanquished_src.dpkdir"
-DPK_NAME   = "mod-anarchy_0.3.dpk"
-OUT_DPK    = BUILD / DPK_NAME
+# ─── Paths (relative to this repository) ─────────────────────────────────────
+ROOT   = Path(__file__).resolve().parent
+BUILD  = ROOT / "build"
+DPKDIR = ROOT / "unvanquished_src.dpkdir"
+SRC    = ROOT / "src"
 
-SERVER_PKG = BUILD / "home/pkg"
-HTTP_SERVER = Path("C:/Users/Loann/Desktop/mon_mod/modpack")
+MOD_NAME = "mod-anarchy"
+# Base game package the mod is applied on top of (written to the dpk's DEPS file)
+DEPS     = "unvanquished 0.56.1\n"
 
 # ─── Nexe files to include ───────────────────────────────────────────────────
 NEXE_FILES = [
@@ -34,7 +40,7 @@ NEXE_FILES = [
 ]
 
 # ─── New data dirs/files to include (relative to DPKDIR) ─────────────────────
-# Only our additions — not the original game data already in unvanquished_0.55.5.dpk
+# Only our additions — not the original game data already in the base game pak
 NEW_DATA_DIRS = [
     "models/buildables",
     "sound/buildables",
@@ -46,24 +52,18 @@ NEW_DATA_DIRS = [
     "models/tremulous/buildables/tesla",
 ]
 
+BUILDABLES = [
+    "bamboo", "bricka", "brickh", "bridge", "bush", "container", "crate",
+    "flaga", "flagh", "flower", "grass", "pillar", "plank", "rock", "tree",
+    "spike_trap", "springboard", "springboard_alien", "tesla",
+]
+
 NEW_DATA_FILES = [
     # configs
-    *[f"configs/buildables/{b}.attr.cfg" for b in [
-        "bamboo","bricka","brickh","bridge","bush","container","crate",
-        "flaga","flagh","flower","grass","pillar","plank","rock","tree",
-        "spike_trap","springboard","springboard_alien","tesla",
-    ]],
-    *[f"configs/buildables/{b}.model.cfg" for b in [
-        "bamboo","bricka","brickh","bridge","bush","container","crate",
-        "flaga","flagh","flower","grass","pillar","plank","rock","tree",
-        "spike_trap","springboard","springboard_alien","tesla",
-    ]],
+    *[f"configs/buildables/{b}.attr.cfg" for b in BUILDABLES],
+    *[f"configs/buildables/{b}.model.cfg" for b in BUILDABLES],
     # icons — white silhouettes in the base game style (tools/make_buildable_icons.py)
-    *[f"icons/iconb_{b}.png" for b in [
-        "bamboo","bricka","brickh","bridge","bush","container","crate",
-        "flaga","flagh","flower","grass","pillar","plank","rock","tree",
-        "spike_trap","springboard","springboard_alien","tesla",
-    ]],
+    *[f"icons/iconb_{b}.png" for b in BUILDABLES],
     # shaders
     "scripts/buildables.shader",
     "scripts/crate.shader",
@@ -77,44 +77,62 @@ NEW_DATA_FILES = [
     "ui/shared/buildmenu.rcss",
 ]
 
+
+# ─── Version ─────────────────────────────────────────────────────────────────
+def parse_version(argv):
+    if len(argv) != 2:
+        sys.exit(f"Usage: python3 {Path(argv[0]).name} <version>   (e.g. 0.5)")
+    version = argv[1]
+    # The engine splits pak names on "_": the version must not contain one.
+    if not re.fullmatch(r"[0-9]+(\.[0-9]+)*", version):
+        sys.exit(f"ERROR: invalid version '{version}' (expected digits and dots, e.g. 0.5)")
+    return version
+
+
 # ─── Verify nexe are up-to-date ──────────────────────────────────────────────
 def check_nexe():
-    key_sources = [
-        ROOT / "src/shared/bg_public.h",
-        ROOT / "src/shared/bg_misc.cpp",
-        ROOT / "src/sgame/sg_buildable.cpp",
-        ROOT / "src/cgame/cg_main.cpp",
-        ROOT / "src/cgame/cg_rocket_datasource.cpp",
-    ]
-    nexe_mtime = min((BUILD / n).stat().st_mtime for n in NEXE_FILES)
-    src_mtime  = max(s.stat().st_mtime for s in key_sources)
+    missing = [n for n in NEXE_FILES if not (BUILD / n).exists()]
+    if missing:
+        sys.exit(f"ERROR: missing {', '.join(missing)} in {BUILD} — run: ninja -C build")
 
-    nexe_date = datetime.fromtimestamp(nexe_mtime).strftime("%Y-%m-%d %H:%M")
-    src_date  = datetime.fromtimestamp(src_mtime).strftime("%Y-%m-%d %H:%M")
+    # Each nexe only depends on its own module + the shared code: ninja does not
+    # rebuild cgame after a server-only change, and that is correct.
+    def stamp(t):
+        return datetime.fromtimestamp(t).strftime("%Y-%m-%d %H:%M:%S")
 
-    if nexe_mtime < src_mtime:
-        print(f"ERROR: nexe files ({nexe_date}) are OLDER than source files ({src_date})")
-        print("       Run: cd C:/dev/Unvanquished/build && make -j1")
-        sys.exit(1)
-    print(f"OK — nexe files ({nexe_date}) are up-to-date vs sources ({src_date})")
+    for name in NEXE_FILES:
+        module = name.split("-")[0]                     # "cgame" or "sgame"
+        sources = [f for d in (SRC / module, SRC / "shared") for f in d.rglob("*")
+                   if f.suffix in (".cpp", ".h")]
+        newest_src = max(sources, key=lambda f: f.stat().st_mtime)
+        nexe_mtime = (BUILD / name).stat().st_mtime
+        src_mtime  = newest_src.stat().st_mtime
+        if nexe_mtime < src_mtime:
+            print(f"ERROR: {name} ({stamp(nexe_mtime)}) is OLDER than "
+                  f"{newest_src.relative_to(ROOT)} ({stamp(src_mtime)})")
+            sys.exit("       Run: ninja -C build")
+        print(f"OK — {name} ({stamp(nexe_mtime)}) is up-to-date vs src/{module} + src/shared")
+
 
 # ─── Build the dpk ───────────────────────────────────────────────────────────
-def build_dpk():
-    print(f"\nBuilding {DPK_NAME}...")
+def build_dpk(version):
+    dpk_name = f"{MOD_NAME}_{version}.dpk"
+    out_dpk = BUILD / dpk_name
+    if out_dpk.exists():
+        sys.exit(f"ERROR: {out_dpk} already exists — a version number is never reused.\n"
+                 f"       Delete it only if this version was never published.")
+
+    print(f"\nBuilding {dpk_name}...")
     count = 0
+    with zipfile.ZipFile(out_dpk, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("DEPS", DEPS)
 
-    with zipfile.ZipFile(OUT_DPK, "w", zipfile.ZIP_DEFLATED) as z:
-        # DEPS
-        z.writestr("DEPS", "unvanquished 0.56.1\n")
-
-        # Nexe files
         for name in NEXE_FILES:
             src = BUILD / name
             z.write(src, name)
             print(f"  + {name} ({src.stat().st_size // 1024} KB)")
             count += 1
 
-        # Individual data files
         for rel in NEW_DATA_FILES:
             src = DPKDIR / rel
             if src.exists():
@@ -123,41 +141,24 @@ def build_dpk():
             else:
                 print(f"  WARNING: missing {rel}")
 
-        # Data directories (recursive)
         for rel_dir in NEW_DATA_DIRS:
             src_dir = DPKDIR / rel_dir
             if not src_dir.exists():
                 print(f"  WARNING: missing dir {rel_dir}")
                 continue
-            for f in src_dir.rglob("*"):
+            for f in sorted(src_dir.rglob("*")):
                 if f.is_file():
-                    rel = f.relative_to(DPKDIR)
-                    z.write(f, str(rel).replace("\\", "/"))
+                    z.write(f, f.relative_to(DPKDIR).as_posix())
                     count += 1
 
-    size_mb = OUT_DPK.stat().st_size / (1024 * 1024)
-    print(f"\nCreated {OUT_DPK} ({size_mb:.1f} MB, {count} files)")
+    size_mb = out_dpk.stat().st_size / (1024 * 1024)
+    print(f"\nCreated {out_dpk} ({size_mb:.1f} MB, {count} files)")
+    return out_dpk
 
-# ─── Deploy ──────────────────────────────────────────────────────────────────
-def deploy():
-    targets = [SERVER_PKG, HTTP_SERVER]
-    for dest in targets:
-        dest.mkdir(parents=True, exist_ok=True)
-        dst = dest / DPK_NAME
-        shutil.copy2(OUT_DPK, dst)
-        print(f"Deployed -> {dst}")
-
-    # Remove old versions from server pkg and HTTP (avoid confusion)
-    for old_ver in ["mod-anarchy_0.1.dpk", "mod-anarchy_0.2.dpk"]:
-        for dest in [SERVER_PKG, HTTP_SERVER]:
-            old = dest / old_ver
-            if old.exists():
-                old.unlink()
-                print(f"Removed old -> {old}")
 
 # ─── Main ─────────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
+    version = parse_version(sys.argv)
     check_nexe()
-    build_dpk()
-    deploy()
-    print("\nDone. Launch server with: +set fs_extrapaks mod-anarchy")
+    build_dpk(version)
+    print(f"\nDone. The server loads it with: set fs_extrapaks {MOD_NAME}")
