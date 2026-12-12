@@ -1,0 +1,304 @@
+/* buildmenu — centered build panel shared by human_build.rml and alien_build.rml.
+ *
+ * Layout is absolute positioning + float:left tiles (no flexbox: RmlUi warns on nested
+ * flexboxes). All sizes are in em relative to .bm-panel (font-size 14dp).
+ * RCSS has no variables: the accent colour is overridden per team at the bottom
+ * (body.human / body.alien). Keep both overrides in sync when adding rules that use it.
+ */
+
+body.buildmenu {
+	width: 100%;
+	height: 100%;
+	background-color: #00000066;
+}
+
+.bm-panel {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 56em;
+	height: 31em;
+	margin-left: -28em;
+	margin-top: -15.5em;
+	font-size: 14dp;
+	color: #cccccc;
+	border-width: 0.15em;
+	border-color: #ffffff33;
+	border-radius: 0.6em;
+	decorator: gradient(vertical #1d2125f2 #0e1013f2);
+}
+
+/* ---- header ---- */
+.bm-header {
+	position: absolute;
+	left: 1.5em;
+	top: 0.9em;
+	width: 53em;
+	height: 2.4em;
+}
+
+.bm-heading {
+	float: left;
+	font-size: 1.7em;
+	line-height: 1.4;
+	color: #ffffff;
+}
+
+.bm-team {
+	color: #ffffff;
+}
+
+.bm-budget {
+	float: right;
+	font-size: 1.2em;
+	line-height: 2;
+	color: #999999;
+}
+
+.bm-bp-avail {
+	color: #ffffff;
+}
+
+/* ---- category tabs ---- */
+.bm-tabs {
+	position: absolute;
+	left: 1.5em;
+	top: 3.5em;
+	width: 53em;
+	height: 2.5em;
+}
+
+.bm-tab {
+	float: left;
+	height: 1.4em;
+	padding: 0.5em 1.1em 0.4em 1.1em;
+	margin-right: 0.3em;
+	color: #8a8f94;
+	border-bottom-width: 0.2em;
+	border-bottom-color: #00000000;
+}
+
+.bm-tab:hover {
+	color: #e0e0e0;
+}
+
+.bm-tab.active {
+	color: #ffffff;
+}
+
+.bm-count {
+	font-size: 0.85em;
+	color: #6f757a;
+}
+
+.bm-tab.active .bm-count {
+	color: #aab0b5;
+}
+
+/* ---- tile grid: 5 columns x (7em + 2 * 0.2em margin) = 37em, grid is 37.4em wide ---- */
+.bm-grid {
+	position: absolute;
+	left: 1.5em;
+	top: 6.3em;
+	width: 37.4em;
+	height: 21em;
+	overflow-y: auto;
+}
+
+.bm-tile {
+	position: relative;
+	float: left;
+	box-sizing: border-box;
+	width: 7em;
+	height: 10em;
+	margin: 0.2em;
+	border-width: 0.1em;
+	border-color: #ffffff1a;
+	border-radius: 0.4em;
+	background-color: #ffffff0d;
+}
+
+.bm-tile img {
+	display: block;
+	width: 4.2em;
+	height: 4.2em;
+	margin: 0.9em auto 0 auto;
+}
+
+.bm-key {
+	position: absolute;
+	left: 0.3em;
+	top: 0.3em;
+	width: 1.5em;
+	height: 1.5em;
+	line-height: 1.5em;
+	text-align: center;
+	font-size: 0.9em;
+	color: #eeeeee;
+	border-radius: 0.3em;
+	background-color: #00000099;
+}
+
+.bm-state {
+	display: inline-block;
+	position: absolute;
+	top: 0.35em;
+	right: 0.5em;
+	font-family: FontAwesome;
+	font-style: normal;
+	font-weight: normal;
+	font-size: 1.2em;
+	line-height: 1;
+	color: #cfcfcf;
+}
+
+.bm-name {
+	position: absolute;
+	left: 0.3em;
+	top: 5.3em;
+	width: 6.2em;
+	height: 2.4em;
+	line-height: 1.2em;
+	overflow: hidden;
+	text-align: center;
+	color: #dddddd;
+}
+
+.bm-cost {
+	position: absolute;
+	right: 0.5em;
+	bottom: 0.4em;
+	font-size: 0.95em;
+	color: #dddddd;
+}
+
+/* ---- tile states ---- */
+.bm-tile.available {
+	background-color: #ffffff12;
+}
+
+.bm-tile.expensive img {
+	opacity: 0.45;
+}
+
+.bm-tile.expensive .bm-cost {
+	color: #ff5a4a;
+}
+
+.bm-tile.expensive .bm-state {
+	color: #e8c04a;
+}
+
+.bm-tile.locked,
+.bm-tile.disabled {
+	background-color: #ffffff05;
+}
+
+.bm-tile.locked img,
+.bm-tile.disabled img {
+	opacity: 0.3;
+}
+
+.bm-tile.locked .bm-name,
+.bm-tile.disabled .bm-name,
+.bm-tile.locked .bm-cost,
+.bm-tile.disabled .bm-cost {
+	color: #6d7377;
+}
+
+/* keyboard / mouse highlight (the border colour is set per team below) */
+.bm-tile.selected {
+	background-color: #ffffff22;
+}
+
+/* ---- details pane ---- */
+.bm-details {
+	position: absolute;
+	left: 40.5em;
+	top: 6.3em;
+	width: 12.4em;
+	height: 20.5em;
+	padding: 0.8em;
+	border-radius: 0.4em;
+	background-color: #ffffff0d;
+}
+
+.bm-d-name {
+	font-size: 1.5em;
+	color: #ffffff;
+	margin-bottom: 0.2em;
+}
+
+.bm-d-cost {
+	font-size: 1.1em;
+	color: #ffffff;
+	margin-bottom: 0.6em;
+}
+
+.bm-d-status {
+	margin-bottom: 0.8em;
+}
+
+.bm-d-status.ok {
+	color: #6fe58a;
+}
+
+.bm-d-status.bad {
+	color: #ff6a5a;
+}
+
+.bm-d-status.muted {
+	color: #8a8f94;
+}
+
+.bm-d-desc {
+	color: #b5babe;
+}
+
+/* ---- footer ---- */
+.bm-footer {
+	position: absolute;
+	left: 1.5em;
+	top: 28.4em;
+	width: 53em;
+	height: 1.6em;
+	text-align: center;
+	font-size: 0.9em;
+	color: #7d8388;
+}
+
+/* ---- team accent: humans ---- */
+body.human .bm-panel {
+	border-color: #83fff555;
+}
+
+body.human .bm-team,
+body.human .bm-d-cost {
+	color: #83fff5;
+}
+
+body.human .bm-tab.active {
+	border-bottom-color: #83fff5;
+}
+
+body.human .bm-tile.selected {
+	border-color: #83fff5;
+}
+
+/* ---- team accent: aliens ---- */
+body.alien .bm-panel {
+	border-color: #ff5a4a55;
+}
+
+body.alien .bm-team,
+body.alien .bm-d-cost {
+	color: #ff5a4a;
+}
+
+body.alien .bm-tab.active {
+	border-bottom-color: #ff5a4a;
+}
+
+body.alien .bm-tile.selected {
+	border-color: #ff5a4a;
+}

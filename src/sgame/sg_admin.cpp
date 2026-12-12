@@ -1461,8 +1461,9 @@ static int admin_out( void *admin, char *str )
 
 	l = G_admin_level( a->level );
 
-	int lncol = Color::StrlenNocolor( l->name );
-	int namelen  = strlen( l->name );
+	const char *lname = l ? l->name : "(null)";
+	int lncol = Color::StrlenNocolor( lname );
+	int namelen  = strlen( lname );
 
 	if ( a->lastSeen.tm_mday )
 	{
@@ -1471,7 +1472,7 @@ static int admin_out( void *admin, char *str )
 
 	Com_sprintf( str, MAX_STRING_CHARS, "%-6d %*s ^*%s %s",
 	             a->level, namelen + ( admin_level_maxname - lncol ),
-	             l ? l->name : "(null)",
+	             lname,
 	             lastSeen, a->name );
 
 	return 0;

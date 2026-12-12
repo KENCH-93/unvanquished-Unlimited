@@ -1170,6 +1170,10 @@ static void CG_StackGhostLikeServer( buildable_t buildable, vec3_t origin )
 		if ( cent->currentState.eType != entityType_t::ET_BUILDABLE )
 			continue;
 
+		// Grass has no collision and never acts as a stacking support
+		if ( cent->currentState.modelindex == BA_A_GRASS )
+			continue;
+
 		vec3_t obMins, obMaxs, oMin, oMax;
 		BG_BuildableBoundingBox( (buildable_t)cent->currentState.modelindex, obMins, obMaxs );
 		VectorAdd( cent->lerpOrigin, obMins, oMin );
@@ -2048,6 +2052,27 @@ void CG_DrawBuildableStatus()
 
 #define BUILDABLE_SOUND_PERIOD 500
 
+static bool CG_HideGrassForLocalAlien( const centity_t *cent )
+{
+	// Alien players inside a grass patch would have their whole view filled by blades:
+	// don't draw the patch for them while their eye is within its visual footprint.
+	static const float GRASS_HIDE_RADIUS = 96.0f; // model is ~80x105 units wide
+	static const float GRASS_HIDE_HEIGHT = 128.0f; // model is ~110 units tall
+
+	if ( cent->currentState.modelindex != BA_A_GRASS || CG_MyTeam() != TEAM_ALIENS )
+	{
+		return false;
+	}
+
+	const float *view = cg.refdef.vieworg;
+	float dx = view[ 0 ] - cent->lerpOrigin[ 0 ];
+	float dy = view[ 1 ] - cent->lerpOrigin[ 1 ];
+	float dz = view[ 2 ] - cent->lerpOrigin[ 2 ];
+
+	return dx * dx + dy * dy < GRASS_HIDE_RADIUS * GRASS_HIDE_RADIUS
+	       && dz > -32.0f && dz < GRASS_HIDE_HEIGHT;
+}
+
 /*
 ==================
 CG_Buildable
@@ -2452,7 +2477,10 @@ void CG_Buildable( centity_t *cent )
 		}
 	}
 
-	AddRefEntity( cent, ent );
+	if ( !CG_HideGrassForLocalAlien( cent ) )
+	{
+		AddRefEntity( cent, ent );
+	}
 
 	cent->lastBuildableHealth = health;
 

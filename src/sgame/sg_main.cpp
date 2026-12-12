@@ -487,6 +487,8 @@ void G_InitGame( int levelTime, int randomSeed, bool inClient )
 	level.inClient = inClient;
 	level.startTime = levelTime;
 	level.snd_fry = G_SoundIndex( "sound/misc/fry" );  // FIXME standing in lava / slime
+	level.snd_suddenDeath = G_SoundIndex( "sound/feedback/beacons/beacon-timer-expired" );
+	level.suddenDeathTime = 20 * 60 * 1000; // 20 minutes default
 
 	// TODO: Move this in a seperate function
 	if ( !g_logFile.Get().empty() )
@@ -2018,6 +2020,24 @@ void CheckExitRules()
 				QQ( N_("1 minute remaining!") ) );
 			level.timelimitWarning = TW_PASSED;
 		}
+	}
+
+	// Sudden death warnings (check 5-min warning first so it fires even if both conditions are met)
+	if ( !level.suddenDeathWarned && level.matchTime >= level.suddenDeathTime - 5 * 60 * 1000 )
+	{
+		trap_SendServerCommand( -1, "cp \"^3WARNING: Sudden death in 5 minutes!\n^7Building will be disabled!\"" );
+		gentity_t *te = G_NewTempEntity( glm::vec3( 0 ), EV_GLOBAL_SOUND );
+		te->s.eventParm = level.snd_suddenDeath;
+		te->r.svFlags |= SVF_BROADCAST;
+		level.suddenDeathWarned = true;
+	}
+	else if ( !level.suddenDeathAnnounced && level.matchTime >= level.suddenDeathTime )
+	{
+		trap_SendServerCommand( -1, "cp \"^1SUDDEN DEATH!\n^7No more building allowed!\"" );
+		gentity_t *te = G_NewTempEntity( glm::vec3( 0 ), EV_GLOBAL_SOUND );
+		te->s.eventParm = level.snd_suddenDeath;
+		te->r.svFlags |= SVF_BROADCAST;
+		level.suddenDeathAnnounced = true;
 	}
 
 	if ( level.unconditionalWin == TEAM_HUMANS ||

@@ -69,7 +69,8 @@ void CG_BuildSolidList()
 		{
 			cg_triggerEntities.append(cent);
 		}
-		else if ( cent->nextState.solid && ent->eType != entityType_t::ET_MISSILE )
+		else if ( cent->nextState.solid && ent->eType != entityType_t::ET_MISSILE
+		          && !( ent->eType == entityType_t::ET_BUILDABLE && ent->modelindex == BA_A_GRASS ) )
 		{
 			cent->contents |= CONTENTS_SOLID;
 

@@ -100,14 +100,14 @@ class BuildableComponent: public BuildableComponentBase {
 
 		bool constructionHasFinished;
 
-		int buildTimeBonusAccum; /**< Accumulated bonus ms from nearby alien tree (2x build speed). */
-
 		bool marked;
 		int  markTime;
 
 		glm::vec3 aimAngles; /**< Aim angles relative to world. */
 
 		int protectAnimationUntil;
+
+		int buildTimeBonusAccum; /**< Accumulated bonus ms from nearby alien tree (2x build speed). */
 
 		// TODO: Move gentity_t.deconstruct and gentity_t.powered here.
 		//bool powered;

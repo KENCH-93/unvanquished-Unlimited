@@ -271,6 +271,8 @@ set(SGAMELIST
     ${GAMELOGIC_DIR}/sgame/components/AcidTubeComponent.h
     ${GAMELOGIC_DIR}/sgame/components/AlienBuildableComponent.cpp
     ${GAMELOGIC_DIR}/sgame/components/AlienBuildableComponent.h
+    ${GAMELOGIC_DIR}/sgame/components/AlienPassiveComponent.cpp
+    ${GAMELOGIC_DIR}/sgame/components/AlienPassiveComponent.h
     ${GAMELOGIC_DIR}/sgame/components/AlienClassComponent.cpp
     ${GAMELOGIC_DIR}/sgame/components/AlienClassComponent.h
     ${GAMELOGIC_DIR}/sgame/components/ArmorComponent.cpp

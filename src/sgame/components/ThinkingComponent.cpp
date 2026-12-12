@@ -82,14 +82,17 @@ int ThinkingComponent::GetLastThinkTime() const {
 	return lastThinkRound;
 }
 
-void ThinkingComponent::RegisterThinker(thinker_t thinker, thinkScheduler_t scheduler, int period) {
+void ThinkingComponent::RegisterThinker(thinker_t thinker, thinkScheduler_t scheduler, int period,
+                                         int initialDelay) {
 	// When thinkers are being executed, add new ones to a temporary container so the iterator isn't
 	// invalidated.
 	std::vector<thinkRecord_t> *addTo = iteratingThinkers ? &newThinkers : &thinkers;
 
-	addTo->emplace_back(thinkRecord_t{thinker, scheduler, period, level.time, 0, false});
+	// Subtracting initialDelay from the timestamp makes the scheduler believe the last execution
+	// happened earlier, shifting the first think forward by that amount.
+	addTo->emplace_back(thinkRecord_t{thinker, scheduler, period, level.time - initialDelay, 0, false});
 
-	thinkLogger.Notice("Registered thinker of period %i.", period);
+	thinkLogger.Notice("Registered thinker of period %i with initial delay %i.", period, initialDelay);
 }
 
 void ThinkingComponent::UnregisterActiveThinker() {

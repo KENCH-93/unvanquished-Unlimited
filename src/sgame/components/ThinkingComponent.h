@@ -38,7 +38,8 @@ class ThinkingComponent: public ThinkingComponentBase {
 		void Think();
 
 		int GetLastThinkTime() const;
-		void RegisterThinker(thinker_t thinker, thinkScheduler_t scheduler, int period);
+		void RegisterThinker(thinker_t thinker, thinkScheduler_t scheduler, int period,
+		                     int initialDelay = 0);
 		void UnregisterActiveThinker();
 
 	private:

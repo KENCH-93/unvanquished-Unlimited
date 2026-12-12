@@ -1,0 +1,25 @@
+<rml>
+<head>
+	<link type="text/rcss" href="/ui/shared/basics.rcss" />
+	<link type="text/rcss" href="/ui/shared/buildmenu.rcss" />
+	<script src="lua/util.lua" />
+	<script src="lua/buildmenu.lua" />
+</head>
+<body id="human_build" class="buildmenu human" onkeydown="BuildMenu_HandleKey(event, document, 'human')" onmousedown="RightClickClose(event, document)" onshow="CloseOtherCirclemenus(event) BuildMenu_Show(document, 'human')">
+<div class="bm-panel">
+	<div class="bm-header">
+		<div class="bm-budget"><translate>BP:</translate>&nbsp;<span id="bm_bp_avail" class="bm-bp-avail">-</span>&nbsp;/&nbsp;<span id="bm_bp_total">-</span></div>
+		<div class="bm-heading"><translate>Build</translate>&nbsp;<span class="bm-team"><translate>Humans</translate></span></div>
+	</div>
+	<div id="bm_tabs" class="bm-tabs"></div>
+	<div id="bm_grid" class="bm-grid"></div>
+	<div class="bm-details">
+		<div id="bm_d_name" class="bm-d-name"></div>
+		<div id="bm_d_cost" class="bm-d-cost"></div>
+		<div id="bm_d_status" class="bm-d-status"></div>
+		<div id="bm_d_desc" class="bm-d-desc"></div>
+	</div>
+	<div class="bm-footer"><translate>1-0 build | Tab category | Esc / right-click close</translate></div>
+</div>
+</body>
+</rml>

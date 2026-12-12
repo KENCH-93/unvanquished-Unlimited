@@ -474,6 +474,7 @@ enum itemBuildError_t
   IBE_ONEREACTOR,       // may not build two reactors
   IBE_NOHUMANBP,        // not enough build points (humans)
   IBE_NOMOREDRILLS,     // no more drills allowed
+  IBE_NOBUILDZONE,      // not within range of a reactor or drill
 
   IBE_NORMAL,           // surface is too steep
   IBE_NOROOM,           // no room
@@ -702,6 +703,7 @@ enum buildable_t
   BA_H_PLANK,
   BA_H_BRICKH,
   BA_H_FLAGH,
+  BA_H_TESLA,
 
   BA_A_BAMBOO,
   BA_A_BRICKA,
@@ -931,7 +933,8 @@ enum dynMenu_t
   MN_H_NOBP,
   MN_H_NOTPOWERED,
   MN_H_ONEREACTOR,
-  MN_H_NOMOREDRILLS
+  MN_H_NOMOREDRILLS,
+  MN_H_NOBUILDZONE
 };
 
 // animations

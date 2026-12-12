@@ -126,6 +126,34 @@ float G_DistanceToBase(gentity_t* self) {
 }
 
 #define INSIDE_BASE_MAX_DISTANCE 1000.0f
+#define REACTOR_BUILD_RANGE 1500.0f
+#define DRILL_BUILD_RANGE    750.0f
+
+/**
+ * return Whether a position is within any human build zone (reactor or drill range)
+ */
+static bool G_IsInBuildZone(vec3_t origin, team_t team) {
+	if (team != TEAM_HUMANS) return true; // Only humans have build zones
+
+	// Check reactor range
+	gentity_t* reactor = G_ActiveReactor();
+	if (reactor && Distance(origin, reactor->s.origin) < REACTOR_BUILD_RANGE) {
+		return true;
+	}
+
+	// Check drill ranges (only actual drills, not passive buildables that reuse DrillEntity)
+	bool inZone = false;
+	ForEntities<MiningComponent>([&](Entity& entity, MiningComponent&) {
+		if (inZone) return;
+		if (buildable_t(entity.oldEnt->s.modelindex) != BA_H_DRILL) return;
+		if (!entity.Get<BuildableComponent>()->Active()) return;
+		if (Distance(origin, entity.oldEnt->s.origin) < DRILL_BUILD_RANGE) {
+			inZone = true;
+		}
+	});
+
+	return inZone;
+}
 
 /**
  * return Whether an entity is inside its own main base
@@ -372,6 +400,61 @@ static void HSpringboard_Touch(gentity_t* self, gentity_t* other)
 	G_SetBuildableAnim(self, BANIM_ATTACK1, false);
 }
 
+// Tesla Generator: zaps nearby aliens periodically (more aggressive than reactor).
+static const float TESLA_RANGE  = 300.0f;
+static const float TESLA_DAMAGE = 50.0f; // damage per second at point blank
+
+static void Tesla_Think(gentity_t* self)
+{
+	self->nextthink = level.time + 500; // think twice per second
+
+	if (!self->spawned || Entities::IsDead(self) || !self->powered)
+		return;
+
+	float baseDamage = TESLA_DAMAGE * 0.5f; // 500ms tick
+	bool hitAny = false;
+
+	for (int i = 0; i < level.num_entities; i++)
+	{
+		gentity_t* target = &g_entities[i];
+
+		if (!target->client)
+			continue;
+
+		if (target->client->pers.team != TEAM_ALIENS)
+			continue;
+
+		if (Entities::IsDead(target))
+			continue;
+
+		if (target->flags & FL_NOTARGET)
+			continue;
+
+		float distance = G_Distance(self, target);
+
+		if (distance >= TESLA_RANGE)
+			continue;
+
+		if (!G_LineOfSight(self, target, MASK_SOLID, false))
+			continue;
+
+		float damage = baseDamage * (1.0f - (0.7f * distance / TESLA_RANGE));
+
+		// Tesla trail visual effect
+		gentity_t* trail = G_NewTempEntity(VEC2GLM(self->s.origin), EV_TESLATRAIL);
+		trail->s.otherEntityNum = self->num();
+		trail->s.clientNum = target->num();
+
+		target->Damage(damage, self, VEC2GLM(self->s.origin), Util::nullopt,
+		               DAMAGE_NO_LOCDAMAGE, MOD_REACTOR);
+
+		hitAny = true;
+	}
+
+	if (hitAny)
+		G_SetBuildableAnim(self, BANIM_ATTACK1, false);
+}
+
 // Spike trap: damages humans who step on it.
 static void SpikeTrap_Touch(gentity_t* self, gentity_t* other)
 {
@@ -462,9 +545,12 @@ void G_UpdateBuildablePowerStates()
 		ForEntities<BuildableComponent>([&](Entity& entity, BuildableComponent& buildableComponent) {
 			if (G_Team(entity.oldEnt) != team) return;
 
-			// Never shut down the main buildable or miners
+			// Never shut down the main buildable or actual miners (drill/leech)
 			if (entity.Get<MainBuildableComponent>()) return;
-			if (entity.Get<MiningComponent>()) return;
+			if (entity.Get<MiningComponent>()) {
+				buildable_t buildable = buildable_t(entity.oldEnt->s.modelindex);
+				if (buildable == BA_H_DRILL || buildable == BA_A_LEECH) return;
+			}
 
 			// Never shut down spawns.
 			// TODO: Refer to a SpawnerComponent here.
@@ -472,6 +558,12 @@ void G_UpdateBuildablePowerStates()
 
 			// Power off all buildables if there is no main buildable
 			if (!activeMainBuildable) {
+				buildableComponent.SetPowerState(false);
+				return;
+			}
+
+			// Power off human buildables outside any build zone (reactor or drill range)
+			if (team == TEAM_HUMANS && !G_IsInBuildZone(entity.oldEnt->s.origin, TEAM_HUMANS)) {
 				buildableComponent.SetPowerState(false);
 				return;
 			}
@@ -689,6 +781,7 @@ static int CompareBuildablesForRemoval(const void* a, const void* b)
 		BA_A_BRIDGE,
 		BA_H_BRICKH,
 		BA_H_FLAGH,
+		BA_H_TESLA,
 		BA_H_REACTOR
 	};
 
@@ -808,7 +901,7 @@ gentity_t* G_GetDeconstructibleBuildable(gentity_t* ent)
 	BG_GetClientViewOrigin(&ent->client->ps, viewOrigin);
 	AngleVectors(ent->client->ps.viewangles, forward, nullptr, nullptr);
 	VectorMA(viewOrigin, BUILDER_DECONSTRUCT_RANGE, forward, end);
-	trap_Trace(&trace, viewOrigin, nullptr, nullptr, end, ent->num(), MASK_PLAYERSOLID, 0);
+	trap_Trace(&trace, viewOrigin, nullptr, nullptr, end, ent->num(), MASK_PLAYERSOLID | CUSTOM_CONTENTS_NOCOLLIDE_BUILDABLE, 0);
 	buildable = &g_entities[trace.entityNum];
 
 	// Check if target is valid
@@ -1291,7 +1384,7 @@ itemBuildError_t G_CanBuild(gentity_t* ent, buildable_t buildable, int /*distanc
 	BG_BuildableBoundingBox(buildable, mins, maxs);
 
 	// Sudden death: no building after 20 minutes
-	if (level.matchTime >= 20 * 60 * 1000)
+	if (level.matchTime >= level.suddenDeathTime)
 		return IBE_TIMELIMIT;
 
 	BG_PositionBuildableRelativeToPlayer(ps, mins, maxs, trap_Trace, entity_origin, angles, &tr1);
@@ -1315,6 +1408,10 @@ itemBuildError_t G_CanBuild(gentity_t* ent, buildable_t buildable, int /*distanc
 				continue;
 
 			if (other->s.eType != entityType_t::ET_BUILDABLE)
+				continue;
+
+			// Grass has no collision and never acts as a stacking support
+			if (other->s.modelindex == BA_A_GRASS)
 				continue;
 
 			vec3_t obMins, obMaxs, oMin, oMax;
@@ -1393,6 +1490,15 @@ itemBuildError_t G_CanBuild(gentity_t* ent, buildable_t buildable, int /*distanc
 			if (!G_ActiveReactor())
 			{
 				reason = IBE_NOREACTOR;
+			}
+		}
+
+		// Check build zone: only reactor and drill can be built outside zones
+		if (reason == IBE_NONE && buildable != BA_H_REACTOR && buildable != BA_H_DRILL)
+		{
+			if (!G_IsInBuildZone(origin, TEAM_HUMANS))
+			{
+				reason = IBE_NOBUILDZONE;
 			}
 		}
 
@@ -1583,6 +1689,12 @@ static void BuildableSpawnCBSE(gentity_t* ent, buildable_t buildable) {
 	case BA_A_BRIDGE:
 	case BA_H_BRICKH:
 	case BA_H_FLAGH:
+	case BA_H_TESLA:
+	case BA_H_SPRINGBOARD: {
+		BUILDABLE_ENTITY_CREATE(DrillEntity);
+		break;
+	}
+
 	case BA_A_BAMBOO:
 	case BA_A_BRICKA:
 	case BA_A_BUSH:
@@ -1591,10 +1703,9 @@ static void BuildableSpawnCBSE(gentity_t* ent, buildable_t buildable) {
 	case BA_A_ROCK:
 	case BA_A_TREE:
 	case BA_A_FLAGA:
-	case BA_H_SPRINGBOARD:
 	case BA_A_SPRINGBOARD:
 	case BA_A_SPIKE_TRAP: {
-		BUILDABLE_ENTITY_CREATE(DrillEntity);
+		BUILDABLE_ENTITY_CREATE(AlienPassiveEntity);
 		break;
 	}
 
@@ -1669,7 +1780,7 @@ static gentity_t* SpawnBuildable(gentity_t* builder, buildable_t buildable, cons
 
 	built->s.time = built->creationTime;
 
-	built->r.contents = CONTENTS_BODY;
+	built->r.contents = ( buildable == BA_A_GRASS ) ? CUSTOM_CONTENTS_NOCOLLIDE_BUILDABLE : CONTENTS_BODY;
 	built->clipmask = MASK_PLAYERSOLID;
 	built->target = nullptr;
 	built->s.weapon = attr->weapon;
@@ -1715,7 +1826,8 @@ static gentity_t* SpawnBuildable(gentity_t* builder, buildable_t buildable, cons
 		while ((other = G_IterateEntitiesWithinRadius(
 			other, VEC2GLM(built->s.origin), radius)))
 		{
-			if (other == built || other->s.eType != entityType_t::ET_BUILDABLE)
+			if (other == built || other->s.eType != entityType_t::ET_BUILDABLE
+				|| other->s.modelindex == BA_A_GRASS)
 			{
 				continue;
 			}
@@ -1859,6 +1971,10 @@ static gentity_t* SpawnBuildable(gentity_t* builder, buildable_t buildable, cons
 	case BA_A_ROCK:
 	case BA_A_TREE:
 	case BA_A_FLAGA:
+		break;
+
+	case BA_H_TESLA:
+		built->think = Tesla_Think;
 		break;
 
 	case BA_H_SPRINGBOARD:
@@ -2024,6 +2140,10 @@ bool G_BuildIfValid(gentity_t* ent, buildable_t buildable)
 
 	case IBE_NOMOREDRILLS:
 		G_TriggerMenu(ent->client->ps.clientNum, MN_H_NOMOREDRILLS);
+		return false;
+
+	case IBE_NOBUILDZONE:
+		G_TriggerMenu(ent->client->ps.clientNum, MN_H_NOBUILDZONE);
 		return false;
 
 	case IBE_NOROOM:

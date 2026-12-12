@@ -68,6 +68,7 @@ static const buildableName_t bg_buildableNameList[] =
 	{ BA_H_PLANK,     "plank",     "team_human_plank"     },
 	{ BA_H_BRICKH,    "brickh",    "team_human_brickh"    },
 	{ BA_H_FLAGH,     "flagh",     "team_human_flagh"     },
+	{ BA_H_TESLA,     "tesla",     "team_human_tesla"     },
 
 	{ BA_A_BAMBOO,    "bamboo",    "team_alien_bamboo"    },
 	{ BA_A_BRICKA,    "bricka",    "team_alien_bricka"    },

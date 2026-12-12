@@ -576,6 +576,7 @@ struct level_locals_t
 	int      sortedClients[ MAX_CLIENTS ]; // sorted by score
 
 	int      snd_fry; // sound index for standing in lava
+	int      snd_suddenDeath; // sound index for sudden death warning
 
 	// spawn variables
 	bool spawning; // the G_Spawn*() functions are valid
@@ -606,6 +607,10 @@ struct level_locals_t
 	team_t           lastWin;
 
 	timeWarning_t    timelimitWarning;
+
+	int              suddenDeathTime;    // sudden death time in ms (default 20*60*1000)
+	bool             suddenDeathWarned;  // 5-min warning sent
+	bool             suddenDeathAnnounced; // sudden death started
 
 	team_t           unconditionalWin;
 

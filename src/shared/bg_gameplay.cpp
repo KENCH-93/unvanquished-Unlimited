@@ -248,8 +248,8 @@ const int   HUMAN_DETONATION_DELAY = 4000;
 const float DETONATION_DELAY_RAND_RANGE = 0.25f;
 
 // buildable limits
-const float HUMAN_BUILDDELAY_MOD = 0.6f;
-const float ALIEN_BUILDDELAY_MOD = 0.6f;
+const float HUMAN_BUILDDELAY_MOD = 0.15f;
+const float ALIEN_BUILDDELAY_MOD = 0.15f;
 
 // base attack warnings
 const int   ATTACKWARN_PRIMARY_PERIOD = 7500;
@@ -270,7 +270,7 @@ const int   DEFAULT_FREEKILL_PERIOD = 120;
 // resources
 const float RGS_RANGE = 1000.0f;
 const int   DEFAULT_BP_INITIAL_BUDGET = 100;
-const int   DEFAULT_BP_BUDGET_PER_MINER = 500;
+const int   DEFAULT_BP_BUDGET_PER_MINER = 100;
 const int   DEFAULT_BP_RECOVERY_INITIAL_RATE = 4;
 const int   DEFAULT_BP_RECOVERY_RATE_HALF_LIFE = 30;
 

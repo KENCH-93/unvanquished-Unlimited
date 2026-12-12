@@ -159,6 +159,31 @@ static bool HandleExtendVote( gentity_t*, team_t team, const std::string&, const
 	return true;
 }
 
+static bool HandleExtendBuildVote( gentity_t* ent, team_t team, const std::string& cmd,
+                                   const std::string& arg, std::string& reason, const std::string&, int, int )
+{
+	int minutes = 5; // default
+	if ( !arg.empty() )
+	{
+		int val = atoi( arg.c_str() );
+		if ( val < 1 || val > 30 )
+		{
+			trap_SendServerCommand( ent->num(),
+				va( "print_tr %s %s", QQ( N_( "$1$: duration must be between 1 and 30 minutes" ) ), cmd.c_str() ) );
+			return false;
+		}
+		minutes = val;
+	}
+
+	Com_sprintf( level.team[ team ].voteString, sizeof( level.team[ team ].voteString ),
+	             "extend_suddendeath %d", minutes );
+	Com_sprintf( level.team[ team ].voteDisplayString,
+	             sizeof( level.team[ team ].voteDisplayString ),
+	             "Extend build phase by %d minutes (sudden death at %d min)",
+	             minutes, level.suddenDeathTime / 60000 + minutes );
+	return true;
+}
+
 static bool HandleAdmitDefeatVote( gentity_t*, team_t team, const std::string&, const std::string&,
                                    std::string&, const std::string&, int, int )
 {
@@ -414,6 +439,7 @@ static std::unordered_map<std::string, VoteDefinition> voteInfo = {
 	{"denybuild",         { true,  V_TEAM,   T_PLAYER,   true,   true,  qtrinary::qyes,   &g_denyVotesPercent,        VOTE_ALWAYS,  nullptr,             nullptr,                   &HandleDenybuildVote } },
 	{"allowbuild",        { true,  V_TEAM,   T_PLAYER,   false,  true,  qtrinary::qno,    &g_denyVotesPercent,        VOTE_ALWAYS,  nullptr,             nullptr,                   &HandleAllowbuildVote } },
 	{"extend",            { true,  V_PUBLIC, T_OTHER,    false,  false, qtrinary::qno,    &g_extendVotesPercent,      VOTE_REMAIN,  &g_extendVotesTime,  nullptr,                   &HandleExtendVote } },
+	{"extend_build",      { true,  V_PUBLIC, T_NONE,     false,  false, qtrinary::qno,    &g_extendVotesPercent,      VOTE_ALWAYS,  nullptr,             nullptr,                   &HandleExtendBuildVote } },
 	{"admitdefeat",       { true,  V_TEAM,   T_NONE,     false,  true,  qtrinary::qno,    &g_admitDefeatVotesPercent, VOTE_ALWAYS,  nullptr,             nullptr,                   &HandleAdmitDefeatVote } },
 	{"draw",              { true,  V_PUBLIC, T_NONE,     false,  true,  qtrinary::qyes,   &g_drawVotesPercent,        VOTE_AFTER,   &g_drawVotesAfter,   &g_drawVoteReasonRequired, &HandleDrawVote } },
 	{"map_restart",       { true,  V_PUBLIC, T_NONE,     false,  true,  qtrinary::qno,    &g_mapVotesPercent,         VOTE_ALWAYS,  nullptr,             nullptr,                   &HandleMapRestart } },

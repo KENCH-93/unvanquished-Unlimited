@@ -1,0 +1,157 @@
+Session Notes — Server / Local Pipeline Fix (2026-03-12)
+Problem Encountered
+
+After switching the project from local testing to a dedicated server setup, local tests appeared to lose recent modifications.
+
+Symptoms:
+
+Server loaded the correct mod (mod-anarchy_0.2.dpk)
+
+Local devmap tests appeared to load an older version
+
+HTTP pakserver produced download loops earlier due to incorrect pak exposure
+
+Confusion between multiple homepaths
+
+Root cause was path divergence between local dev environment and server environment.
+
+Correct Architecture (IMPORTANT)
+
+There are now two completely separate execution pipelines.
+
+1️⃣ Local Development Mode (DLL)
+
+Used to test gameplay logic quickly.
+
+Command:
+
+daemon.exe -homepath "C:\UnvClientHome" ^
+ +set vm.sgame.type 3 ^
+ +set vm.cgame.type 3 ^
+ +set g_instantBuild 1 ^
+ +devmap atcshd ^
+ +noclip
+
+Characteristics:
+
+Loads native DLLs
+
+Uses C:\UnvClientHome
+
+Reads data from:
+
+C:\UnvClientHome\pkg\unvanquished_src.dpkdir
+
+Data source must be synced from:
+
+C:\dev\Unvanquished\unvanquished_src.dpkdir
+
+Sync command:
+
+robocopy "C:\dev\Unvanquished\unvanquished_src.dpkdir" "C:\UnvClientHome\pkg\unvanquished_src.dpkdir" /e /purge
+2️⃣ Server Mode (Packaged Mod)
+
+Dedicated server loads a packaged mod.
+
+Server launch:
+
+daemonded.exe ^
+ -libpath "C:\Users\Loann\Desktop\unvanquished_0.55.5" ^
+ -homepath "C:\dev\Unvanquished\build\home" ^
+ -set fs_extrapaks "mod-anarchy" ^
+ +set dedicated 2 ^
+ +exec server.cfg
+
+Server loads:
+
+C:\dev\Unvanquished\build\home\pkg\mod-anarchy_0.2.dpk
+
+This .dpk contains:
+
+cgame-amd64.nexe
+sgame-amd64.nexe
+DEPS
+data files
+Mod Build Pipeline
+Compile game logic
+cd build
+make -j4 cgame-amd64.nexe sgame-amd64.nexe
+Package mod
+cd C:\dev\Unvanquished
+python package_mod.py
+
+Output:
+
+build/mod-anarchy_0.2.dpk
+
+Automatically deployed to:
+
+build/home/pkg/
+Desktop/mon_mod/modpack/
+HTTP Pak Server
+
+Pakserver folder:
+
+C:\Users\Loann\Desktop\mon_mod\modpack
+
+Must contain:
+
+mod-anarchy_0.2.dpk
+PAKSERVER
+
+PAKSERVER content:
+
+ALLOW_UNRESTRICTED_DOWNLOAD
+
+Server started with:
+
+python -m http.server 8000
+CRITICAL RULES (Do Not Break)
+Never distribute unvanquished_0.55.5.dpk
+
+Doing so causes infinite download loops.
+
+Only distribute:
+
+mod-anarchy_*.dpk
+maps
+custom assets
+Do not mix homepaths
+
+Three different environments exist:
+
+Environment	Homepath
+Local dev	C:\UnvClientHome
+Dedicated server	C:\dev\Unvanquished\build\home
+Default client	Documents\My Games\Unvanquished
+
+Mixing them causes version mismatches.
+
+Local dev uses DLLs, not .nexe
+
+Local dev command:
+
+vm.sgame.type 3
+vm.cgame.type 3
+
+Server uses .nexe.
+
+Key Lesson
+
+Server version ≠ local dev version unless:
+
+DLLs are rebuilt
+
+unvanquished_src.dpkdir is synced
+
+correct homepath is used
+
+Most apparent "lost modifications" were actually loading the wrong environment.
+
+Current Status
+
+✔ local dev environment working
+✔ server mod packaging working
+✔ pakserver working
+✔ download loops fixed
+✔ correct build pipeline restored

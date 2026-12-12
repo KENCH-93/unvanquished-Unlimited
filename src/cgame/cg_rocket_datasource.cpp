@@ -1383,18 +1383,25 @@ static void CG_Rocket_BuildAlienEvolveList( const char *table )
 	}
 }
 
-static Str::StringRef BuildableAvailability( buildable_t buildable )
+static int BuildableBudgetAvailable()
 {
 	int spentBudget     = cg.snap->ps.persistant[ PERS_SPENTBUDGET ];
 	int markedBudget    = cg.snap->ps.persistant[ PERS_MARKEDBUDGET ];
-	int totalBudet      = cg.snap->ps.persistant[ PERS_TOTALBUDGET ];
+	int totalBudget     = cg.snap->ps.persistant[ PERS_TOTALBUDGET ];
 	int queuedBudget    = cg.snap->ps.persistant[ PERS_QUEUEDBUDGET ];
-	int availableBudget = std::max( 0, totalBudet - ((spentBudget - markedBudget) + queuedBudget));
 
-	if ( BG_BuildableDisabled( buildable ) || !BG_BuildableUnlocked( buildable ) )
+	return std::max( 0, totalBudget - ((spentBudget - markedBudget) + queuedBudget));
+}
+
+static Str::StringRef BuildableAvailability( buildable_t buildable )
+{
+	if ( BG_BuildableDisabled( buildable ) )
+		return "disabled";
+
+	if ( !BG_BuildableUnlocked( buildable ) )
 		return "locked";
 
-	if ( BG_Buildable( buildable )->buildPoints > availableBudget )
+	if ( BG_Buildable( buildable )->buildPoints > BuildableBudgetAvailable() )
 		return "expensive";
 
 	return "available";
@@ -1414,6 +1421,13 @@ static void CG_Rocket_BuildGenericBuildList( const char *table, team_t team, cha
 		int i;
 
 		Rocket_DSClearTable( tableName, "default" );
+
+		// Same for every row, computed once.
+		// PERS_MOMENTUM is momentum * 10, the same unit as unlockThreshold once divided by 10 (see the momentum bar in cg_rocket_draw.cpp).
+		const int budgetAvailable = BuildableBudgetAvailable();
+		const int budgetTotal     = cg.snap->ps.persistant[ PERS_TOTALBUDGET ];
+		const int momentum        = cg.predictedPlayerState.persistant[ PERS_MOMENTUM ] / 10;
+
 		for ( i = BA_NONE + 1; i < BA_NUM_BUILDABLES; ++i )
 		{
 			// We are building the buildable list
@@ -1431,6 +1445,10 @@ static void CG_Rocket_BuildGenericBuildList( const char *table, team_t team, cha
 			Info_SetValueForKey( buf, "icon", BG_Buildable( i )->icon, false );
 			Info_SetValueForKey( buf, "cmdName", BG_Buildable( i )->name, false );
 			Info_SetValueForKey( buf, "availability", BuildableAvailability( buildable_t(i) ).c_str(), false );
+			Info_SetValueForKey( buf, "unlockThreshold", va( "%d", BG_Buildable( i )->unlockThreshold ), false );
+			Info_SetValueForKey( buf, "momentum", va( "%d", momentum ), false );
+			Info_SetValueForKey( buf, "budgetAvailable", va( "%d", budgetAvailable ), false );
+			Info_SetValueForKey( buf, "budgetTotal", va( "%d", budgetTotal ), false );
 
 			Rocket_DSAddRow( tableName, "default", buf );
 		}

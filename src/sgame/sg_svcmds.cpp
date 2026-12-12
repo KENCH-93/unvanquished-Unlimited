@@ -580,6 +580,25 @@ static void Svcmd_Evacuation_f()
 	G_MapLog_Result( 'd' );
 }
 
+static void Svcmd_ExtendSuddenDeath_f()
+{
+	int minutes = 5; // default
+	if ( trap_Argc() >= 2 )
+	{
+		char arg[ 16 ];
+		trap_Argv( 1, arg, sizeof( arg ) );
+		minutes = atoi( arg );
+		if ( minutes <= 0 )
+			minutes = 5;
+	}
+	level.suddenDeathTime += minutes * 60 * 1000;
+	level.suddenDeathWarned = false;
+	level.suddenDeathAnnounced = false;
+	trap_SendServerCommand( -1,
+		va( "cp \"^2Build phase extended by %d minutes!\n^7Sudden death now at %d minutes.\"",
+		    minutes, level.suddenDeathTime / 60000 ) );
+}
+
 static void Svcmd_MapRotation_f()
 {
 	char rotationName[ MAX_QPATH ];
@@ -831,6 +850,7 @@ static const struct svcmd
 	{ "entityLock",         false, Svcmd_EntityLock_f           },
 	{ "entityShow",         false, Svcmd_EntityShow_f           },
 	{ "evacuation",         false, Svcmd_Evacuation_f           },
+	{ "extend_suddendeath", false, Svcmd_ExtendSuddenDeath_f   },
 	{ "forceTeam",          false, Svcmd_ForceTeam_f            },
 	{ "humanWin",           false, Svcmd_TeamWin_f              },
 	{ "layoutLoad",         false, Svcmd_LayoutLoad_f           },

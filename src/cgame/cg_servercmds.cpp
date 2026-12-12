@@ -621,6 +621,11 @@ static void CG_Menu( int menuType, int arg )
 			shortMsg = _("Your team cannot have any more drills");
 			break;
 
+		case MN_H_NOBUILDZONE:
+			longMsg = _("You must build within range of a Reactor or Drill.");
+			shortMsg = _("Not within a build zone");
+			break;
+
 		case MN_H_NOSLOTS:
 			longMsg = _("You have no room to carry this. Please sell any conflicting "
 			          "upgrades before purchasing this item.");

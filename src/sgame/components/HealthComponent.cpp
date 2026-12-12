@@ -131,6 +131,25 @@ Util::optional<glm::vec3> direction, int flags, meansOfDeath_t meansOfDeath) {
 		}
 	}
 
+	// Grass is only destructible by fire-based weapons, painsaw, and building actions.
+	if (entity.oldEnt->s.eType == entityType_t::ET_BUILDABLE &&
+	    entity.oldEnt->s.modelindex == BA_A_GRASS) {
+		switch (meansOfDeath) {
+			case MOD_PAINSAW:
+			case MOD_FLAMER:
+			case MOD_FLAMER_SPLASH:
+			case MOD_BURN:
+			case MOD_FIREBOMB:
+			case MOD_DECONSTRUCT:
+			case MOD_SUICIDE:
+			case MOD_REPLACE:
+			case MOD_BUILDLOG_REVERT:
+				break; // these can damage grass
+			default:
+				return; // all other damage is ignored
+		}
+	}
+
 	// Apply damage modifiers.
 	if (!(flags & DAMAGE_PURE)) {
 		entity.ApplyDamageModifier(take, location, direction, flags, meansOfDeath);

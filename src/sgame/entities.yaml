@@ -298,6 +298,10 @@ components:
         requires:
             AlienBuildable:
 
+    AlienPassive:
+        requires:
+            AlienBuildable:
+
     #------------------+
     # Human Buildables |
     #------------------+
@@ -470,6 +474,10 @@ entities:
     Trapper:
         components:
             Trapper:
+
+    AlienPassive:
+        components:
+            AlienPassive:
 
     #------------------+
     # Human Buildables |
