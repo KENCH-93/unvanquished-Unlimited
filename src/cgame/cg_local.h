@@ -830,6 +830,9 @@ struct centity_t
 	// HACK: This is not an exact copy of the content flags the server sees.
 	// If this is desired, it needs to be made part of entityState_t instead.
 	int                   contents;
+
+	// bush/grass: last time the bullet-pass leaves were emitted (80 ms cooldown)
+	int                   decorLeafTime = 0;
 };
 
 //======================================================================
@@ -1536,6 +1539,8 @@ struct cgMedia_t
 	qhandle_t             yellowBuildShader;
 	qhandle_t             redBuildShader;
 	qhandle_t             humanConstructingShader;
+	qhandle_t             bushInsideShader; // translucent bush seen from inside (local alien)
+	qhandle_t             grassInsideShader; // translucent grass seen from inside (local alien)
 
 	qhandle_t             sphereModel;
 	qhandle_t             sphericalCone64Model;
@@ -1620,6 +1625,8 @@ struct cgMedia_t
 
 	qhandle_t   alienBleedPS;
 	qhandle_t   humanBleedPS;
+	qhandle_t   bushLeavesPS;   // bullet passes through a bush
+	qhandle_t   grassBladesPS;  // bullet passes through grass
 	qhandle_t   alienBuildableBleedPS;
 	qhandle_t   humanBuildableBleedPS;
 	qhandle_t   alienBuildableBurnPS;
@@ -2037,6 +2044,7 @@ void        CG_InitClasses();
 // cg_buildable.cpp
 void     CG_GhostBuildable( int buildableInfo );
 void     CG_Buildable( centity_t *cent );
+void     CG_DecorBulletPass( const vec3_t start, const vec3_t end, const vec3_t dir );
 void     CG_BuildableStatusParse( const char *filename, buildStat_t *bs );
 void     CG_DrawBuildableStatus();
 void     CG_InitBuildables();

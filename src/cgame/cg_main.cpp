@@ -802,6 +802,8 @@ static void CG_RegisterGraphics()
 	cgs.media.yellowBuildShader = trap_R_RegisterShader("gfx/buildables/common/yellowbuild", RSF_DEFAULT );
 	cgs.media.redBuildShader = trap_R_RegisterShader("gfx/buildables/common/redbuild", RSF_DEFAULT );
 	cgs.media.humanConstructingShader = trap_R_RegisterShader("gfx/buildables/human_base/spawning", RSF_DEFAULT);
+	cgs.media.bushInsideShader = trap_R_RegisterShader("models/buildables/bush/bush_inside", RSF_DEFAULT );
+	cgs.media.grassInsideShader = trap_R_RegisterShader("models/buildables/grass/grass_inside", RSF_DEFAULT );
 
 	// make the renderer prebuild the GLSL for the under construction shader applied to models
 	trap_R_RegisterSkin( "gfx/buildables/common/human_constructing.skin" );
@@ -861,6 +863,9 @@ static void CG_RegisterGraphics()
 
 	cgs.media.alienBleedPS = CG_RegisterParticleSystem( "particles/players/alien_base/bleed" );
 	cgs.media.humanBleedPS = CG_RegisterParticleSystem( "particles/players/human_base/bleed" );
+
+	cgs.media.bushLeavesPS = CG_RegisterParticleSystem( "particles/buildables/decor/bush_leaves" );
+	cgs.media.grassBladesPS = CG_RegisterParticleSystem( "particles/buildables/decor/grass_blades" );
 
 	cgs.media.sphereModel = trap_R_RegisterModel( "models/generic/sphere.md3" );
 	cgs.media.sphericalCone64Model = trap_R_RegisterModel( "models/generic/sphericalCone64.md3" );

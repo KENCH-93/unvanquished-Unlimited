@@ -1370,6 +1370,12 @@ static void SetBuildableMarkedLinkState(bool link)
 	}
 }
 
+// Passive alien decorations with no movement collision (walk-through, never a stacking support)
+static inline bool G_IsNoCollideDecor( int buildable )
+{
+	return buildable == BA_A_GRASS || buildable == BA_A_BUSH;
+}
+
 itemBuildError_t G_CanBuild(gentity_t* ent, buildable_t buildable, int /*distance*/, //TODO
 	vec3_t origin, vec3_t normal, int* groundEntNum)
 {
@@ -1410,8 +1416,8 @@ itemBuildError_t G_CanBuild(gentity_t* ent, buildable_t buildable, int /*distanc
 			if (other->s.eType != entityType_t::ET_BUILDABLE)
 				continue;
 
-			// Grass has no collision and never acts as a stacking support
-			if (other->s.modelindex == BA_A_GRASS)
+			// Grass/bush have no collision and never act as a stacking support
+			if (G_IsNoCollideDecor(other->s.modelindex))
 				continue;
 
 			vec3_t obMins, obMaxs, oMin, oMax;
@@ -1780,7 +1786,7 @@ static gentity_t* SpawnBuildable(gentity_t* builder, buildable_t buildable, cons
 
 	built->s.time = built->creationTime;
 
-	built->r.contents = ( buildable == BA_A_GRASS ) ? CUSTOM_CONTENTS_NOCOLLIDE_BUILDABLE : CONTENTS_BODY;
+	built->r.contents = G_IsNoCollideDecor( buildable ) ? CUSTOM_CONTENTS_NOCOLLIDE_BUILDABLE : CONTENTS_BODY;
 	built->clipmask = MASK_PLAYERSOLID;
 	built->target = nullptr;
 	built->s.weapon = attr->weapon;
@@ -1827,7 +1833,7 @@ static gentity_t* SpawnBuildable(gentity_t* builder, buildable_t buildable, cons
 			other, VEC2GLM(built->s.origin), radius)))
 		{
 			if (other == built || other->s.eType != entityType_t::ET_BUILDABLE
-				|| other->s.modelindex == BA_A_GRASS)
+				|| G_IsNoCollideDecor(other->s.modelindex))
 			{
 				continue;
 			}

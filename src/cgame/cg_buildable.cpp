@@ -961,6 +961,393 @@ static void CG_RunBuildableLerpFrame( centity_t *cent, refEntity_t* ent )
 
 /*
 ===============
+Walk-through decor (bush / grass): per-model client constants, shared by the rustle
+animation (anyone moving inside) and the local alien fade (CG_DecorInsideAlpha).
+===============
+*/
+struct decorZone_t
+{
+	float     rustleRadius; // horizontal radius for the pass-through animation
+	float     rustleHeight; // mover centre must be in dz [ -8, rustleHeight + 24 ] from lerpOrigin
+	float     hideRadius;   // horizontal radius of the local alien fade zone (model footprint)
+	float     hideHeight;   // fade zone: dz in ( -32, hideHeight ) from lerpOrigin
+	float     minAlpha;     // alpha at the very center of the decor
+	qhandle_t insideShader; // translucent variant of the model shader
+	qhandle_t leafPS;       // particles emitted when a bullet passes through (0 = none)
+};
+
+static bool CG_GetDecorZone( int buildable, decorZone_t &zone )
+{
+	switch ( buildable )
+	{
+	case BA_A_BUSH:
+		zone = { 48.0f, 72.0f, 56.0f, 96.0f, 0.25f, cgs.media.bushInsideShader, cgs.media.bushLeavesPS };
+		return true;
+
+	case BA_A_GRASS:
+		zone = { 56.0f, 64.0f, 96.0f, 128.0f, 0.30f, cgs.media.grassInsideShader, cgs.media.grassBladesPS };
+		return true;
+
+	default:
+		return false;
+	}
+}
+
+// Is the entity (given its centre and velocity) walking through the decor?
+static bool CG_DecorIsRustledBy( const decorZone_t &zone, const centity_t *decor,
+                                 const vec3_t origin, const vec3_t velocity )
+{
+	static const float MIN_HORIZONTAL_SPEED = 40.0f;
+
+	float dx = origin[ 0 ] - decor->lerpOrigin[ 0 ];
+	float dy = origin[ 1 ] - decor->lerpOrigin[ 1 ];
+	float dz = origin[ 2 ] - decor->lerpOrigin[ 2 ];
+
+	if ( dx * dx + dy * dy >= zone.rustleRadius * zone.rustleRadius )
+	{
+		return false;
+	}
+
+	if ( dz < -8.0f || dz > zone.rustleHeight + 24.0f )
+	{
+		return false;
+	}
+
+	return velocity[ 0 ] * velocity[ 0 ] + velocity[ 1 ] * velocity[ 1 ] > MIN_HORIZONTAL_SPEED * MIN_HORIZONTAL_SPEED;
+}
+
+/*
+===============
+CG_DecorGrowthFraction
+
+Build progress of a bush/grass in [0, 1] (1 = fully grown). es->time is the creation time;
+a negative value is the deconstruction marker (see CG_Creep): treated as grown.
+===============
+*/
+static float CG_DecorGrowthFraction( const centity_t *cent )
+{
+	const entityState_t &es = cent->currentState;
+	int buildTime = BG_Buildable( es.modelindex )->buildTime;
+
+	if ( es.time < 0 || buildTime <= 0 )
+	{
+		return 1.0f;
+	}
+
+	return Math::Clamp( static_cast<float>( cg.time - es.time ) / static_cast<float>( buildTime ),
+	                    0.0f, 1.0f );
+}
+
+/*
+===============
+CG_DecorGrowth
+
+The growth of a bush/grass follows the build timer, not the server one-shot BANIM_CONSTRUCT.
+Frame = BANIM_CONSTRUCT range read from animation.cfg (no hardcoded frame number), linearly
+interpolated: lerp(old -> now) = 1 - backLerp.
+Active while p < 1 OR the server has not set EF_B_SPAWNED yet (the flag lags ~100 ms behind
+the timer; without the hold the generic !EF_B_SPAWNED branch would snap back to the seed frame).
+Returns true if old/now/backLerp were written (caller must not run the lerpFrame).
+===============
+*/
+static bool CG_DecorGrowth( centity_t *cent, int16_t *old, int16_t *now, float *backLerp )
+{
+	const entityState_t *es = &cent->currentState;
+	decorZone_t         zone;
+
+	if ( !CG_GetDecorZone( es->modelindex, zone ) || ( es->eFlags & EF_DEAD ) ||
+	     cg_buildables[ es->modelindex ].md5 )
+	{
+		return false;
+	}
+
+	float p = CG_DecorGrowthFraction( cent );
+
+	if ( p >= 1.0f && ( es->eFlags & EF_B_SPAWNED ) )
+	{
+		return false;
+	}
+
+	animation_t *anim = &cg_buildables[ es->modelindex ].animations[ BANIM_CONSTRUCT ];
+
+	if ( anim->numFrames < 1 )
+	{
+		return false;
+	}
+
+	float pos  = p * static_cast<float>( anim->numFrames - 1 );
+	int   i    = Math::Clamp( static_cast<int>( pos ), 0, anim->numFrames - 1 );
+	int   next = std::min( i + 1, anim->numFrames - 1 );
+	float frac = next > i ? pos - static_cast<float>( i ) : 1.0f;
+
+	// Keep the lerpFrame coherent, as the generic !EF_B_SPAWNED branch does. animationNumber is
+	// reset so that the idle animation (re)starts cleanly when the growth ends.
+	lerpFrame_t *lf = &cent->lerpFrame;
+	lf->animation = anim;
+	lf->animationNumber = BANIM_NONE;
+	lf->oldFrameTime = lf->frameTime = lf->animationTime = cg.time;
+
+	*old = lf->oldFrame = anim->firstFrame + i;
+	*now = lf->frame = anim->firstFrame + next;
+	*backLerp = lf->backlerp = 1.0f - frac;
+
+	return true;
+}
+
+/*
+===============
+CG_DecorTrigger
+
+Starts the client-side agitation (BANIM_ATTACK1) of a bush/grass. Returns true if it was started.
+Only when the decor is idle (a server animation or a running agitation wins), alive, spawned and
+fully grown.
+===============
+*/
+static bool CG_DecorTrigger( centity_t *cent )
+{
+	const entityState_t &es = cent->currentState;
+	decorZone_t         zone;
+
+	// A dead decor lies down (BANIM_DESTROYED) for 2-5 s before blasting (EF_B_SPAWNED is still
+	// set during PRE_BLAST): never stand it up again.
+	if ( !cent->buildableIdleAnim || ( es.eFlags & EF_DEAD ) || !( es.eFlags & EF_B_SPAWNED ) ||
+	     !CG_GetDecorZone( es.modelindex, zone ) || CG_DecorGrowthFraction( cent ) < 1.0f )
+	{
+		return false;
+	}
+
+	// A finished one-shot leaves lerpFrame.animationNumber on ATTACK1: if we set the same
+	// number again the lerpFrame is not restarted and freezes on its last frame.
+	if ( cent->lerpFrame.animationNumber == BANIM_ATTACK1 )
+	{
+		cent->lerpFrame.animationNumber = BANIM_NONE;
+	}
+
+	cent->buildableAnim = BANIM_ATTACK1;
+	cent->buildableIdleAnim = false;
+
+	return true;
+}
+
+/*
+===============
+CG_DecorRustle
+
+Client-side one-shot: BANIM_ATTACK1 is played while a living player moves inside a spawned
+bush/grass. Only when the buildable is idle, so a server animation always wins. It loops by
+itself: when ATTACK1 ends CG_RunBuildableLerpFrame goes back to idle and we trigger again
+as long as someone keeps moving.
+===============
+*/
+static void CG_DecorRustle( centity_t *cent )
+{
+	decorZone_t zone;
+
+	// A dead decor lies down (BANIM_DESTROYED) for 2-5 s before blasting (EF_B_SPAWNED is still
+	// set during PRE_BLAST): never stand it up again.
+	if ( !cent->buildableIdleAnim || ( cent->currentState.eFlags & EF_DEAD ) ||
+	     !CG_GetDecorZone( cent->currentState.modelindex, zone ) )
+	{
+		return;
+	}
+
+	bool moving = false;
+
+	// Local player: use the predicted state, ignore spectators and dead players.
+	const playerState_t &ps = cg.predictedPlayerState;
+
+	if ( ps.stats[ STAT_HEALTH ] > 0 && ps.pm_type != PM_SPECTATOR && ps.pm_type != PM_DEAD &&
+	     ps.persistant[ PERS_SPECSTATE ] == SPECTATOR_NOT )
+	{
+		moving = CG_DecorIsRustledBy( zone, cent, ps.origin, ps.velocity );
+	}
+
+	// Other players
+	if ( !moving )
+	{
+		for ( const entityState_t &es : cg.snap->entities )
+		{
+			if ( es.eType != entityType_t::ET_PLAYER || es.number == cg.snap->ps.clientNum ||
+			     ( es.eFlags & EF_DEAD ) )
+			{
+				continue;
+			}
+
+			if ( CG_DecorIsRustledBy( zone, cent, cg_entities[ es.number ].lerpOrigin, es.pos.trDelta ) )
+			{
+				moving = true;
+				break;
+			}
+		}
+	}
+
+	if ( !moving )
+	{
+		return;
+	}
+
+	CG_DecorTrigger( cent );
+}
+
+/*
+===============
+CG_DecorSegmentEntry
+
+Segment [start, end] against the vertical cylinder (axis x/y = center, z in [zMin, zMax]).
+Slab method: intersect the t-interval of the z slab with the t-interval of the horizontal disc.
+Returns true and the entry point if the segment touches the cylinder. Handles vertical and
+zero-length segments.
+===============
+*/
+static bool CG_DecorSegmentEntry( const vec3_t start, const vec3_t end, const vec3_t center,
+                                  float radius, float zMin, float zMax, vec3_t entry )
+{
+	static const double EPSILON = 1e-6;
+
+	double d[ 3 ] = { double( end[ 0 ] ) - start[ 0 ], double( end[ 1 ] ) - start[ 1 ],
+	                  double( end[ 2 ] ) - start[ 2 ] };
+	double tEnter = 0.0;
+	double tExit = 1.0;
+
+	// Vertical slab
+	if ( std::abs( d[ 2 ] ) < EPSILON )
+	{
+		if ( start[ 2 ] < zMin || start[ 2 ] > zMax )
+		{
+			return false;
+		}
+	}
+	else
+	{
+		double t0 = ( zMin - start[ 2 ] ) / d[ 2 ];
+		double t1 = ( zMax - start[ 2 ] ) / d[ 2 ];
+
+		if ( t0 > t1 )
+		{
+			std::swap( t0, t1 );
+		}
+
+		tEnter = std::max( tEnter, t0 );
+		tExit = std::min( tExit, t1 );
+	}
+
+	// Horizontal disc: |f + t d|^2 = R^2 with f = start - center (xy only)
+	double fx = double( start[ 0 ] ) - center[ 0 ];
+	double fy = double( start[ 1 ] ) - center[ 1 ];
+	double a = d[ 0 ] * d[ 0 ] + d[ 1 ] * d[ 1 ];
+	double c = fx * fx + fy * fy - double( radius ) * radius;
+
+	if ( a < EPSILON )
+	{
+		// vertical or zero-length segment: constant xy position
+		if ( c > 0.0 )
+		{
+			return false;
+		}
+	}
+	else
+	{
+		double b = fx * d[ 0 ] + fy * d[ 1 ]; // half of the usual b
+		double disc = b * b - a * c;
+
+		if ( disc < 0.0 )
+		{
+			return false;
+		}
+
+		double s = std::sqrt( disc );
+		tEnter = std::max( tEnter, ( -b - s ) / a );
+		tExit = std::min( tExit, ( -b + s ) / a );
+	}
+
+	if ( tEnter > tExit )
+	{
+		return false;
+	}
+
+	for ( int i = 0; i < 3; i++ )
+	{
+		entry[ i ] = static_cast<float>( start[ i ] + tEnter * d[ i ] );
+	}
+
+	return true;
+}
+
+/*
+===============
+CG_DecorBulletPass
+
+A bullet (hitscan or shotgun pellet) went through [start, end] in direction dir. Every spawned,
+alive and fully grown bush/grass crossed by the segment rustles (CG_DecorTrigger) and sprays
+leaves at the entry point (80 ms cooldown per decor). Bullets generate no server event on these
+decors, so the effect is purely client-side. The weapon spread is not known by the client: the
+decor radius absorbs it.
+===============
+*/
+void CG_DecorBulletPass( const vec3_t start, const vec3_t end, const vec3_t dir )
+{
+	static const int LEAF_COOLDOWN = 80;
+
+	if ( !cg.snap )
+	{
+		return;
+	}
+
+	for ( const entityState_t &snapEs : cg.snap->entities )
+	{
+		if ( snapEs.eType != entityType_t::ET_BUILDABLE )
+		{
+			continue;
+		}
+
+		centity_t           *cent = &cg_entities[ snapEs.number ];
+		const entityState_t &es = cent->currentState;
+		decorZone_t         zone;
+
+		if ( es.eType != entityType_t::ET_BUILDABLE || !CG_GetDecorZone( es.modelindex, zone ) ||
+		     !( es.eFlags & EF_B_SPAWNED ) || ( es.eFlags & EF_DEAD ) ||
+		     CG_DecorGrowthFraction( cent ) < 1.0f )
+		{
+			continue;
+		}
+
+		// same cylinder as CG_DecorIsRustledBy
+		vec3_t entry;
+
+		if ( !CG_DecorSegmentEntry( start, end, cent->lerpOrigin, zone.rustleRadius,
+		                            cent->lerpOrigin[ 2 ] - 8.0f,
+		                            cent->lerpOrigin[ 2 ] + zone.rustleHeight + 24.0f, entry ) )
+		{
+			continue;
+		}
+
+		CG_DecorTrigger( cent );
+
+		// cg.time < decorLeafTime: the clock went backwards (map restart / reused slot)
+		if ( !zone.leafPS ||
+		     ( cg.time >= cent->decorLeafTime && cg.time - cent->decorLeafTime < LEAF_COOLDOWN ) )
+		{
+			continue;
+		}
+
+		cent->decorLeafTime = cg.time;
+
+		particleSystem_t *ps = CG_SpawnNewParticleSystem( zone.leafPS );
+
+		if ( CG_IsParticleSystemValid( &ps ) )
+		{
+			vec3_t normal;
+
+			VectorNegate( dir, normal ); // toward the shooter: the feedback is for the one who fires
+			CG_SetAttachmentPoint( &ps->attachment, entry );
+			CG_SetParticleSystemNormal( ps, normal );
+			CG_AttachToPoint( &ps->attachment );
+		}
+	}
+}
+
+/*
+===============
 CG_BuildableAnimation
 ===============
 */
@@ -974,6 +1361,13 @@ static void CG_BuildableAnimation( centity_t *cent, refEntity_t* ent, int16_t *o
 	{
 		cent->buildableAnim = (buildableAnimNumber_t) es->torsoAnim;
 		cent->buildableIdleAnim = true;
+	}
+
+	// bush/grass: the growth follows the build timer (CG_DecorGrowth), no server one-shot,
+	// no rustle while growing
+	if ( CG_DecorGrowth( cent, old, now, backLerp ) )
+	{
+		return;
 	}
 
 	// display the first frame of the construction anim if not yet spawned
@@ -1025,6 +1419,22 @@ static void CG_BuildableAnimation( centity_t *cent, refEntity_t* ent, int16_t *o
 		{
 			cent->buildableAnim = (buildableAnimNumber_t) es->torsoAnim;
 		}
+
+		// bush/grass: the growth is client-driven (CG_DecorGrowth). Never replay the server
+		// one-shot BANIM_CONSTRUCT: go straight to idle. lerpFrame.animationNumber was reset
+		// to BANIM_NONE by the growth, so the idle (re)starts cleanly (no freeze).
+		decorZone_t decorZone;
+
+		if ( CG_AnimNumber( cent->buildableAnim ) == BANIM_CONSTRUCT &&
+		     CG_GetDecorZone( es->modelindex, decorZone ) )
+		{
+			cent->buildableAnim = (buildableAnimNumber_t) es->torsoAnim;
+			cent->buildableIdleAnim = true;
+		}
+
+		// bush/grass: rustle when someone moves through (after the server toggle handling
+		// above so that a server animation keeps priority)
+		CG_DecorRustle( cent );
 
 		CG_RunBuildableLerpFrame( cent, ent );
 
@@ -1143,6 +1553,11 @@ CG_GhostBuildable
 // buildableInfo is a 16 bits integer, with a valid buildable_t on the 8 lower
 // bits, and a mask on the 8 higher bits (see SB_BUILDABLE_STATE_MASK).
 
+static inline bool CG_IsNoCollideDecor( int buildable )
+{
+	return buildable == BA_A_GRASS || buildable == BA_A_BUSH;
+}
+
 static void CG_StackGhostLikeServer( buildable_t buildable, vec3_t origin )
 {
 	if ( !cg.snap )
@@ -1170,8 +1585,8 @@ static void CG_StackGhostLikeServer( buildable_t buildable, vec3_t origin )
 		if ( cent->currentState.eType != entityType_t::ET_BUILDABLE )
 			continue;
 
-		// Grass has no collision and never acts as a stacking support
-		if ( cent->currentState.modelindex == BA_A_GRASS )
+		// Grass/bush have no collision and never act as a stacking support
+		if ( CG_IsNoCollideDecor( cent->currentState.modelindex ) )
 			continue;
 
 		vec3_t obMins, obMaxs, oMin, oMax;
@@ -2052,25 +2467,67 @@ void CG_DrawBuildableStatus()
 
 #define BUILDABLE_SOUND_PERIOD 500
 
-static bool CG_HideGrassForLocalAlien( const centity_t *cent )
-{
-	// Alien players inside a grass patch would have their whole view filled by blades:
-	// don't draw the patch for them while their eye is within its visual footprint.
-	static const float GRASS_HIDE_RADIUS = 96.0f; // model is ~80x105 units wide
-	static const float GRASS_HIDE_HEIGHT = 128.0f; // model is ~110 units tall
+/*
+==================
+CG_DecorInsideAlpha
 
-	if ( cent->currentState.modelindex != BA_A_GRASS || CG_MyTeam() != TEAM_ALIENS )
+Alien players inside a walk-through decoration (grass/bush) would have their whole view
+filled by foliage. Instead of hiding it, the decor is drawn with its "_inside" translucent
+shader; the alpha decreases with the eye depth inside the decor but never reaches 0.
+Returns 1.0 when the decor must be drawn normally (opaque).
+==================
+*/
+static float CG_DecorInsideAlpha( const centity_t *cent )
+{
+	static const float FADE_START = 0.35f;  // fraction of radius where the fade starts (center side)
+	static const float TOP_FADE = 24.0f;    // vertical fade length at the top of the zone
+	static const float BOTTOM_FADE = 16.0f; // vertical fade length at the bottom (dz -32 to -16)
+
+	if ( CG_MyTeam() != TEAM_ALIENS )
 	{
-		return false;
+		return 1.0f;
+	}
+
+	decorZone_t zone;
+
+	if ( !CG_GetDecorZone( cent->currentState.modelindex, zone ) )
+	{
+		return 1.0f;
 	}
 
 	const float *view = cg.refdef.vieworg;
 	float dx = view[ 0 ] - cent->lerpOrigin[ 0 ];
 	float dy = view[ 1 ] - cent->lerpOrigin[ 1 ];
 	float dz = view[ 2 ] - cent->lerpOrigin[ 2 ];
+	float dist2 = dx * dx + dy * dy;
 
-	return dx * dx + dy * dy < GRASS_HIDE_RADIUS * GRASS_HIDE_RADIUS
-	       && dz > -32.0f && dz < GRASS_HIDE_HEIGHT;
+	if ( dist2 >= zone.hideRadius * zone.hideRadius || dz <= -32.0f || dz >= zone.hideHeight )
+	{
+		return 1.0f;
+	}
+
+	// 0 at the center, 1 at the horizontal border
+	float t = sqrtf( dist2 ) / zone.hideRadius;
+
+	// 0 inside, 1 at the vertical border (avoids a jump when jumping over the decor)
+	float tVertical = 0.0f;
+
+	if ( dz > zone.hideHeight - TOP_FADE )
+	{
+		tVertical = ( dz - ( zone.hideHeight - TOP_FADE ) ) / TOP_FADE;
+	}
+	else if ( dz < -16.0f )
+	{
+		tVertical = ( -16.0f - dz ) / BOTTOM_FADE;
+	}
+
+	float edge = std::max( t, tVertical );
+	float s = Math::Clamp( ( edge - FADE_START ) / ( 1.0f - FADE_START ), 0.0f, 1.0f );
+	s = s * s * ( 3.0f - 2.0f * s ); // smoothstep( FADE_START, 1, edge )
+
+	float alpha = zone.minAlpha + ( 1.0f - zone.minAlpha ) * s;
+
+	return alpha >= 0.99f ? 1.0f : alpha;
 }
 
 /*
@@ -2477,10 +2934,22 @@ void CG_Buildable( centity_t *cent )
 		}
 	}
 
-	if ( !CG_HideGrassForLocalAlien( cent ) )
+	// Local alien inside a bush/grass: draw it translucent instead of hiding it. The
+	// construction / removal-pending shaders (customShader already set) keep priority.
+	if ( ( es->eFlags & EF_B_SPAWNED ) && !ent.customShader )
 	{
-		AddRefEntity( cent, ent );
+		float insideAlpha = CG_DecorInsideAlpha( cent );
+		decorZone_t zone;
+
+		if ( insideAlpha < 1.0f && CG_GetDecorZone( es->modelindex, zone ) )
+		{
+			ent.customShader = zone.insideShader;
+			ent.shaderRGBA = Color::White;
+			ent.shaderRGBA.SetAlpha( static_cast<uint8_t>( insideAlpha * 255.0f + 0.5f ) );
+		}
 	}
+
+	AddRefEntity( cent, ent );
 
 	cent->lastBuildableHealth = health;
 

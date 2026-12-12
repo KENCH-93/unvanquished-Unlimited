@@ -2423,6 +2423,12 @@ static void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int attacke
 
 		CG_Trace( &tr, origin, nullptr, nullptr, end, attackerNum, MASK_SHOT, 0 );
 
+		// bush/grass are not hit by MASK_SHOT: react to the pellet crossing them
+		vec3_t pelletDir;
+		VectorSubtract( end, origin, pelletDir );
+		VectorNormalize( pelletDir );
+		CG_DecorBulletPass( origin, tr.endpos, pelletDir );
+
 		if ( !( tr.surfaceFlags & SURF_NOIMPACT ) )
 		{
 			dummy.weapon          = WP_SHOTGUN;
@@ -2443,6 +2449,62 @@ static void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int attacke
 			}
 		}
 	}
+}
+
+// Hitscan weapons (FireBullet server-side): bullets cross bush/grass without any event.
+// No flag in weaponAttributes_t, so an explicit list. MGTURRET is a building: not handled.
+static bool CG_IsHitscanWeapon( weapon_t weapon )
+{
+	switch ( weapon )
+	{
+	case WP_MACHINEGUN:
+	case WP_CHAINGUN:
+	case WP_MASS_DRIVER:
+	case WP_LAS_GUN:
+		return true;
+
+	default:
+		return false;
+	}
+}
+
+// Replays the aim ray (spread unknown to the client: only the aim axis) and reports it to the decors.
+static void CG_DecorHitscanFire( const centity_t *cent )
+{
+	const entityState_t *es = &cent->currentState;
+	vec3_t              start, angles, forward, end;
+	trace_t             tr;
+
+	if ( es->eType != entityType_t::ET_PLAYER )
+	{
+		return;
+	}
+
+	if ( es->number == cg.predictedPlayerState.clientNum )
+	{
+		BG_GetClientViewOrigin( &cg.predictedPlayerState, start );
+		VectorCopy( cg.predictedPlayerState.viewangles, angles );
+	}
+	else
+	{
+		class_t class_ = static_cast<class_t>( ( es->misc >> 8 ) & 0xFF );
+
+		if ( class_ <= PCL_NONE || class_ >= PCL_NUM_CLASSES )
+		{
+			return;
+		}
+
+		// standing viewheight (no crouch flag in the entity state); event time position
+		VectorCopy( cent->lerpOrigin, start );
+		start[ 2 ] += static_cast<float>( BG_ClassModelConfig( class_ )->viewheight );
+		VectorCopy( es->apos.trBase, angles );
+	}
+
+	AngleVectors( angles, forward, nullptr, nullptr );
+	VectorMA( start, 8192 * 16, forward, end ); // same range as FireBullet (sg_weapon.cpp)
+	CG_Trace( &tr, start, nullptr, nullptr, end, es->number, MASK_SHOT, 0 );
+
+	CG_DecorBulletPass( start, tr.endpos, forward );
 }
 
 void CG_HandleFireWeapon( centity_t *cent, weaponMode_t weaponMode )
@@ -2484,6 +2546,11 @@ void CG_HandleFireWeapon( centity_t *cent, weaponMode_t weaponMode )
 		{
 			cent->muzzlePsTrigger = true;
 		}
+	}
+
+	if ( weaponMode == WPM_PRIMARY && CG_IsHitscanWeapon( weaponNum ) )
+	{
+		CG_DecorHitscanFire( cent );
 	}
 
 	if ( ( weaponNum == WP_ABUILD || weaponNum == WP_ABUILD2 ) && weaponMode == WPM_SECONDARY

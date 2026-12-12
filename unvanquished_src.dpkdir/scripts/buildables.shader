@@ -21,9 +21,27 @@ models/buildables/bamboo/bamboo
 
 models/buildables/bush/bush
 {
+	cull none
 	{
-		map models/buildables/bush/bush.jpg
+		map models/buildables/bush/bush.tga
+		alphaFunc GE128
 		rgbGen lightingDiffuse
+	}
+}
+
+// Translucent variant used when the local alien is inside the bush (alpha comes from
+// refEntity.shaderRGBA). alphaFunc must be GT0: the GLSL tests texA*entityAlpha, GE128 would
+// cull the whole model as soon as the entity alpha drops under 0.5. No depthWrite on purpose
+// (see through the leaves).
+models/buildables/bush/bush_inside
+{
+	cull none
+	{
+		map models/buildables/bush/bush.tga
+		rgbGen lightingDiffuse
+		alphaGen entity
+		alphaFunc GT0
+		blendFunc blend
 	}
 }
 
@@ -50,6 +68,22 @@ models/buildables/grass/grass
 		map models/buildables/grass/grass.tga
 		alphaFunc GE128
 		rgbGen lightingDiffuse
+	}
+}
+
+// Translucent variant used when the local alien is inside the grass (alpha comes from
+// refEntity.shaderRGBA). alphaFunc must be GT0: the GLSL tests texA*entityAlpha, GE128 would
+// cull the whole model as soon as the entity alpha drops under 0.5. No depthWrite on purpose
+// (see through the leaves).
+models/buildables/grass/grass_inside
+{
+	cull none
+	{
+		map models/buildables/grass/grass.tga
+		rgbGen lightingDiffuse
+		alphaGen entity
+		alphaFunc GT0
+		blendFunc blend
 	}
 }
 
@@ -200,5 +234,34 @@ models/tremulous/buildables/tesla/tesla_spark
 		blendfunc add
 		rgbGen wave sawtooth 0.3 1.0 0 3
 		tcMod scroll 0.5 0
+	}
+}
+
+// Sprites of the bush/grass bullet-pass particles (particles/buildables/decor/*).
+// Particle color/alpha reach the shader as vertex color (Tess_SurfaceSprite copies
+// refEntity.shaderRGBA), so rgbGen/alphaGen vertex. blend (not alphaFunc) for the fade-out.
+gfx/decor/bush_leaf
+{
+	cull none
+	nopicmip
+	entityMergable
+	{
+		map gfx/decor/bush_leaf.tga
+		blendFunc blend
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+
+gfx/decor/grass_blade
+{
+	cull none
+	nopicmip
+	entityMergable
+	{
+		map gfx/decor/grass_blade.tga
+		blendFunc blend
+		rgbGen vertex
+		alphaGen vertex
 	}
 }

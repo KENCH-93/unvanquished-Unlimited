@@ -1024,6 +1024,7 @@ static void CG_CEntityPVSEnter( centity_t *cent )
 	cent->buildableAnim = BANIM_NONE;
 	cent->lerpFrame.animationNumber = BANIM_NONE;
 	cent->oldBuildableAnim = (buildableAnimNumber_t) es.legsAnim;
+	cent->decorLeafTime = 0;
 	cent->radarVisibility = 0.0f;
 
 	cent->pvsEnterTime = cg.time;

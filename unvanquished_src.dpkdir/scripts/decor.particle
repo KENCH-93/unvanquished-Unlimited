@@ -1,0 +1,67 @@
+particles/buildables/decor/bush_leaves
+{
+	ejector
+	{
+		particle
+		{
+			shader sync gfx/decor/bush_leaf
+			displacement          0 0 0 ~4
+
+			velocityType          normal
+			velocityMagnitude     60~60
+			velocity              0 0 1 ~70
+
+			accelerationType      static
+			accelerationDir       linear
+			accelerationMagnitude 200~100
+			acceleration          0 0 -1 0
+
+			bounce                0.2
+			cullOnStartSolid
+
+			rotation              0 0~360 -
+			radius                0 2~1 3
+			alpha                 300 1 0
+
+			lifeTime              900~300
+		}
+
+		count   5~2
+		delay   0
+		period  0 - 0
+	}
+}
+
+particles/buildables/decor/grass_blades
+{
+	ejector
+	{
+		particle
+		{
+			shader sync gfx/decor/grass_blade
+			displacement          0 0 0 ~4
+
+			velocityType          normal
+			velocityMagnitude     60~60
+			velocity              0 0 1 ~70
+
+			accelerationType      static
+			accelerationDir       linear
+			accelerationMagnitude 200~100
+			acceleration          0 0 -1 0
+
+			bounce                0.2
+			cullOnStartSolid
+
+			rotation              0 0~360 -
+			radius                0 1.5~1 2.5
+			alpha                 100 1 0
+
+			lifeTime              600~200
+		}
+
+		count   6~2
+		delay   0
+		period  0 - 0
+	}
+}
