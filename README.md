@@ -1,5 +1,7 @@
 # Unvanquished
 
+> **AI assistance** — This fork (the Anarchy mod) is developed with the help of AI (Claude Code), used as a tool: it helps diagnose bugs, write code and scripts, and keep the documentation up to date. All gameplay rules, design choices and decisions are made by a human (Kench), who reviews and tests every change before it ships.
+
 Unvanquished is an arena game with RTS elements (you can build) in which two very different factions fight.
 
 [![GitHub release](https://img.shields.io/github/release/Unvanquished/Unvanquished.svg)](https://github.com/Unvanquished/Unvanquished/releases/latest)

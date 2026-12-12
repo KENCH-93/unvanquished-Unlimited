@@ -11,7 +11,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-ROOT = Path(r"C:\dev\Unvanquished")
+ROOT = Path(__file__).resolve().parent.parent
 UI = ROOT / "unvanquished_src.dpkdir" / "ui"
 RML_FILES = [UI / "human_build.rml", UI / "alien_build.rml"]
 RCSS_FILE = UI / "shared" / "buildmenu.rcss"
