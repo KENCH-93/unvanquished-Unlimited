@@ -6604,7 +6604,7 @@ void Cmd_Pubkey_Identify_f( gentity_t *ent )
 		return;
 	}
 
-	if ( ent->client->pers.pubkey_authenticated != 0 || !admin->pubkey[ 0 ] || admin->counter == -1 )
+	if ( !admin || ent->client->pers.pubkey_authenticated != 0 || !admin->pubkey[ 0 ] || admin->counter == -1 )
 	{
 		return;
 	}
