@@ -418,7 +418,7 @@ static void Tesla_Think(gentity_t* self)
 	{
 		gentity_t* target = &g_entities[i];
 
-		if (!target->client)
+		if (!target->client || !target->entity)
 			continue;
 
 		if (target->client->pers.team != TEAM_ALIENS)
