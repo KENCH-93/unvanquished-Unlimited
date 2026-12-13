@@ -100,6 +100,7 @@ The server writes `crashdump/crash-nacl-SGame-<n>.dmp` in its homepath (minidump
 |------|------|
 | `src/sgame/sg_buildable.cpp` | `G_CanBuild()` (placement + stacking), buildable spawn cases, think/touch of the active buildables |
 | `src/cgame/cg_buildable.cpp` | `CG_GhostBuildable()`, `CG_StackGhostLikeServer()` — ghost preview |
+| `src/cgame/cg_buildzone.cpp` | human build zone boundary (hologram lines), see "Repeater and human build zones" |
 | `src/cgame/cg_local.h` | `CG_DistanceToBase()` declaration, `buildableInfo_t` |
 | `src/shared/bg_misc.cpp` | `BG_BuildableBoundingBox()`, `bg_buildableNameList` |
 | `src/shared/bg_public.h` | `buildable_t` enum, `itemBuildError_t` |
@@ -147,7 +148,7 @@ Entities are sets of components, code-generated from `src/sgame/entities.yaml` i
 
 ### Entity types
 
-- Human passive buildables (crate, container, pillar, plank, brickh, flagh), the Tesla and the human springboard spawn as `DrillEntity`. In `entities.yaml` a Drill requires `Mining`: **each of them mines build points like a real drill**.
+- Human passive buildables (crate, container, pillar, plank, brickh, flagh), the Tesla and the human springboard spawn as `DrillEntity`. In `entities.yaml` a Drill requires `Mining`, but `MiningComponent::HandleFinishConstruction` returns early unless the buildable is `BA_H_DRILL` / `BA_A_LEECH`: the passive ones never become `active` and do not mine (only the constructor computes a predicted/current efficiency for them, with no effect on the budget).
 - Alien passive buildables, the alien springboard and the spike trap spawn as `AlienPassiveEntity`.
 - Active behavior is attached in the spawn switch of `sg_buildable.cpp`: Tesla → `Tesla_Think` (zaps aliens in range twice per second, kills are logged as `MOD_REACTOR`), springboards → `HSpringboard_Touch`, spike trap → `SpikeTrap_Touch`.
 
@@ -158,7 +159,25 @@ Entities are sets of components, code-generated from `src/sgame/entities.yaml` i
 3. `src/sgame/sg_buildable.cpp` — spawn case (`BUILDABLE_ENTITY_CREATE(...)`) and, for humans, the removal precedence list.
 4. `unvanquished_src.dpkdir/configs/buildables/<name>.attr.cfg` and `.model.cfg`, model under `models/buildables/<name>/`, `sound/buildables/<name>/sound.cfg`.
 5. `package_mod.py` — add the name to `BUILDABLES`; `ui/lua/buildmenu.lua` — add the `cmdName` to a category; `tools/make_buildable_icons.py` — add an icon.
-6. `src/cgame/cg_main.cpp` — range marker bitmasks only for real support/defense structures (of the decorations, only `BA_H_CRATE` is in `buildables_human`/`buildables_support`).
+6. `src/cgame/cg_main.cpp` — range marker bitmasks only for real support/defense structures (of the decorations, only `BA_H_CRATE` is in `buildables_human`/`buildables_support`). The masks are `uint64_t` and built with `BM(b)` (`uint64_t(1) << b`): `buildable_t` values go past 31, so a plain `1 << b` is undefined behaviour. Never write `1 << <buildable>` in cgame.
+
+### Repeater and human build zones
+
+- **Repeater:** `BA_H_REPEATER` (36), cmd `repeater`, entity `team_human_repeater`, spawns as `RepeaterEntity` (`RepeaterComponent`, requires `HumanBuildable`). 0 BP, buildTime 10000, health 250, buildable anywhere but only while a reactor is active (`IBE_NOREACTOR`). Not `unique`. Recharges energy weapons like the drill/reactor. Models/shaders are in `models/buildables/repeater/` and `scripts/buildables.shader`.
+- **Zone rules** (`G_IsInBuildZone`, `sg_buildable.cpp`): radius `REACTOR_BUILD_RANGE` (1500) around the active reactor + `REPEATER_BUILD_RANGE` (750) around each active repeater; both constants live in `bg_gameplay.{h,cpp}`. No active reactor means no zone at all. `G_CanBuild` exempts only the reactor and the repeater from the zone test (`IBE_NOBUILDZONE`).
+- **Drill:** it no longer creates a zone; it must be built inside one and is powered off when its zone disappears. It is still exempt from the BP-deficit shutdown. The Tremulous alias `repeater` -> drill was removed (`bg_misc.cpp`): old layouts/configs naming `repeater` now create real repeaters.
+- **Unpowered drill does not mine:** `MiningComponent::Efficiency()` (non-predicted) returns 0 for a `BA_H_DRILL` with `oldEnt->powered == false`, and `HandlePowerUp/HandlePowerDown` (messages added to `Mining` in `entities.yaml`) call `G_UpdateBuildPointBudgets()` so the human budget follows the power state in both directions. Leech and passive `DrillEntity` buildables are unaffected.
+- **Power loop trap** (`G_UpdateBuildablePowerStates`): the surplus pass never re-powers a structure with 0 BP (early return before the unpowered list). A 0-BP structure powered off for lack of reactor/zone would stay off forever, so the repeater and the drill get an explicit two-way `SetPowerState(...)` each pass (repeater: main buildable active; drill: main buildable active and in a zone).
+- **Removal precedence:** `BA_H_REPEATER` sits between `BA_H_TESLA` and `BA_H_REACTOR` in `CompareBuildablesForRemoval` (an entry missing from the list means "removed first").
+- **Bots:** they place their drill without knowing the zone; `G_CanBuild` refuses it outside a zone and they retry. They never build repeaters. `closestBuildings[]` includes the repeater as an energy source.
+- **Network:** reactor and repeater get `SVF_BROADCAST` (post-spawn switch in `SpawnBuildable`) so every human client can draw the union of the zones. Trade-off: alien clients also receive their state outside the PVS. `SVF_CLIENTMASK` cannot be used on a visible entity (`sv_snapshot.cpp` tests it before `SVF_BROADCAST` and also removes the entity from the normal PVS flow).
+
+### Build zone visual (`cg_buildzone.cpp`)
+
+- Drawn only for a living local human player holding the construction kit (`predictedPlayerState.weapon == WP_HBUILD`), by `CG_AddBuildZones()` in `CG_DrawActiveFrame`. Sources are the spawned + powered + alive reactor/repeater entities of `cg_entities[]`; none if no reactor is active.
+- CPU polys (`trap_R_AddPolysToScene`), shader `gfx/buildzone/edge` (`scripts/buildzone.shader`, additive, `rgbGen/alphaGen vertex`), texture `gfx/buildzone/edge.png` generated by `tools/make_buildzone_texture.py` (v = 0 is the top row: bright band at the bottom of the veil; if the veil shows upside down in game, invert `V_BAND`/`V_VEIL_TOP`). Distance fade is applied to the vertex RGB because `blendFunc add` ignores alpha: never switch it to `blend`.
+- Boundary = sphere/floor circle sampled every 40u with `CM_BoxTrace` (world only, so stacked buildables do not lift the line); samples inside another zone are dropped (union). Geometry is cached: rebuilt when the source set changes (>= 500 ms apart); the placement preview of a repeater/reactor ghost (`CG_BuildZone_NotePreview` from `CG_GhostBuildable`) is rebuilt at most every 100 ms or when it moved 4u.
+- Known limits: holes of about 40u at the junction of two zones, no detection of moving world geometry.
 
 ### Model and animation rules
 
@@ -168,16 +187,21 @@ Entities are sets of components, code-generated from `src/sgame/entities.yaml` i
 
 | Buildable | Frames | BANIM_IDLE1 | BANIM_CONSTRUCT |
 |-----------|--------|-------------|-----------------|
-| grass     | 44     | `6 16 16 8` (wind loop) | `0 6 0 8` |
-| bush      | 2      | `1 1 1 10`  | `0 2 0 2`       |
+| grass     | 54     | `16 16 16 8` (wind loop) | `0 16 0 3` (client-driven, see below) |
+| bush      | 54     | `16 16 16 4` (slow wind loop) | `0 16 0 3` (client-driven, see below) |
 | rock      | 2      | `1 1 1 10`  | `0 2 0 2`       |
 | flower    | 3      | `2 1 1 10`  | `0 3 0 3`       |
 | tree      | 23     | `22 1 1 10` | `0 23 0 5`      |
 
   The MD3 frame count is the little-endian int32 at offset 76.
-- **Grass:** custom Blender model (source `.blend` kept outside the repo, exported to `grass.md3` + 512² `grass.tga`), 44 frames in 2 surfaces: 0-5 grow, 6-21 wind loop, 22-35 parts/returns, 36-43 lies down. Base at Z=-20 → `zOffset 17`. An animation.cfg exported next to the .blend uses the old 14-entry format: convert it before copying.
+- **Grass and bush models:** custom Blender models generated by scripts kept outside the repo (`build_grass.py`, `build_bush.py` in the Buildable RCZ pack), exported to `grass.md3` + 512² `grass.tga` (2 surfaces, base at Z=-20 → `zOffset 17`) and `bush.md3` + 512² `bush.tga` (bark + 3 leaf surfaces, 450 alpha cards, base at Z=-15 → `zOffset 15`). Same 54-frame layout: 0-15 staggered growth, 16-31 wind loop, 32-45 rustle (attack + pain), 46-53 collapse (destroy), 53 dead. Frame 15 = frame 16 and the rustle ends on the idle pose, so no jump between animations. An animation.cfg exported next to a .blend uses the old 14-entry format: convert it before copying (with 14 entries every animation is shifted, e.g. the idle plays the growth).
 - **Tesla model:** sci-fi turret generated by `build_tesla.py` (run in Blender from the Buildable RCZ folder's `tools/`, used only as a workshop: the script writes only into this dpkdir and never touches the original RCZ Tremulous pack). `tesla.md3` (46 frames, 6 surfaces: `tesla_body`/`body2`/`body3` on the 512² atlas `tesla_rcz.jpg` (dark metal, like the human buildables, + a `tcGen environment`/`blendfunc filter` reflection stage on `tesla_rcz_env.jpg`), `tesla_glow` + `tesla_core` on `tesla_rcz_fx.jpg`, `tesla_spark` on `tesla_rcz_spark.jpg`; shaders `models/buildables/tesla/tesla_rcz*` in `scripts/buildables.shader`). Base at Z=-40 → `zOffset 40` (unchanged). Frames: 0-14 construct, 15-30 idle loop, 31 unpowered, 32-45 destroy, 45 dead. The script writes the 16-entry `animation.cfg` itself. No gib models (Unvanquished does not use them). The old `models/tremulous/buildables/tesla` shaders and CRN files are no longer used by this model.
-- **Grass has no collision:** `BA_A_GRASS` uses `r.contents = CUSTOM_CONTENTS_NOCOLLIDE_BUILDABLE` (`BIT(9)`, `src/sgame/CustomSurfaceFlags.h`), so players, bullets and bots pass through; only the deconstruct trace (`G_GetDeconstructibleBuildable`) hits it. Grass is skipped as a stacking support in `G_CanBuild`, `SpawnBuildable`, `CG_StackGhostLikeServer` and `CG_BuildSolidList`. `CG_HideGrassForLocalAlien()` hides a grass patch for an alien within 96u horizontally / -32..128u vertically.
+- **Repeater model:** zone relay generated by `build_repeater.py` (same workshop rules as the Tesla). The silhouette comes from the Tremulous repeater (buttressed octagonal base, pillar cage, flared head), in the same dark metal style. `repeater.md3` has 62 frames and 5 surfaces: `repeater_body`/`body2` on the 512² atlas `repeater_rcz.jpg` (+ the `repeater_rcz_env.jpg` reflection), `repeater_glow` + `repeater_core` on `repeater_rcz_fx.jpg`, `repeater_wave` (additive expanding rings) on `repeater_rcz_wave.jpg`. Its shaders are `models/buildables/repeater/repeater_rcz*`. Base at Z=0 → `zOffset 0`; `repeater.model.cfg` bbox -18 -18 0 / 18 18 54. Frames: 0-14 construct, 15-46 idle loop, 47 unpowered (nothing lit), 48-61 destroy, 61 dead. **Rotating parts in MD3:** the engine interpolates every vertex linearly between frames, so a part that turns in a loop must make a FULL 360° per loop. With a partial turn (e.g. 120° for a 3-fold part), the last→first frame step sends each vertex across the circle and the part visibly collapses at every loop. This is why the idle loop is 32 frames: the antenna halo turns 11.25° per frame, the wrap included.
+- **Grass and bush have no collision:** `r.contents = CUSTOM_CONTENTS_NOCOLLIDE_BUILDABLE` (`BIT(9)`, `src/sgame/CustomSurfaceFlags.h`) for both (`G_IsNoCollideDecor` in sg_buildable.cpp, `CG_IsNoCollideDecor` in cg_buildable.cpp), so players, bullets and bots pass through; only the deconstruct trace (`G_GetDeconstructibleBuildable`) hits them (bush: aim at its 40x40x30 hitbox, much smaller than the model). They are skipped as stacking supports in `G_CanBuild`, `SpawnBuildable`, `CG_StackGhostLikeServer` and `CG_BuildSolidList`. Bullets do no damage to them (grass: only fire/painsaw, `HealthComponent.cpp`; bush: bullets never hit it, only splash reaches it).
+- **Decor client effects** (cg_buildable.cpp, per-model constants in `CG_GetDecorZone()`):
+  - *Inside view:* `CG_DecorInsideAlpha()` draws the decor translucent for a local alien whose eye is inside it (grass 96u radius / dz -32..128, bush 56u / -32..96), alpha from depth (smoothstep, min 0.30 grass / 0.25 bush, never 0), through the `models/buildables/{grass/grass,bush/bush}_inside` shaders. Construction / removal `customShader` keeps priority.
+  - *Growth:* `CG_DecorGrowth()` drives the BANIM_CONSTRUCT frames from `p = (cg.time - es->time) / buildTime` (interpolated, read from animation.cfg) while `p < 1` or `EF_B_SPAWNED` is not set yet; works with `g_instantBuild` (`s.time` is set before `creationTime -= buildTime`). The server one-shot CONSTRUCT is turned into idle so it never replays.
+  - *Rustle:* `CG_DecorTrigger()` plays BANIM_ATTACK1 client-side, only when idle, alive (`EF_DEAD` lies down during PRE_BLAST), spawned and grown. Called by `CG_DecorRustle()` (a living player moving > 40 u/s inside) and `CG_DecorBulletPass()` (cg_weapons.cpp: hitscan rifle/chaingun/mass driver/lasgun from `CG_HandleFireWeapon` replaying the aim axis, and every pellet of the client `ShotgunPattern`; segment/cylinder test cut at the first `MASK_SHOT` hit; turrets ignored). A bullet pass also sprays `particles/buildables/decor/{bush_leaves,grass_blades}` (`scripts/decor.particle`, sprites `gfx/decor/*.tga`) toward the shooter, 80 ms cooldown per decor (`centity_t::decorLeafTime`).
 
 ## Gameplay rules in code
 
@@ -199,7 +223,9 @@ Entities are sets of components, code-generated from `src/sgame/entities.yaml` i
   ```
 - CRN files live in the dpkdir at the path `map` points to; they were extracted from `res-tremulous_1.2.3.dpk` with Python `zipfile`. Many CRN files in that pak are corrupted (a few bytes): check sizes after extraction (a valid CRN is several KB). `karith/metal_panels.crn` and `niveus/blackwall.crn` were replaced with `niveus/metal_panels` and `niveus/base_flat_dark` content.
 - `res-tremulous_1.2.3.dpk`'s `tremulous_compat.shader` defines aliases without extension; ours use the extension, so the keys do not collide.
-- **Transparent textures** (TGA with alpha: grass, tree leaves) need `cull none` and a stage-level `alphaFunc GE128`, otherwise one side is invisible and alpha renders white.
+- **Transparent textures** (TGA with alpha: grass, bush, tree leaves) need `cull none` and a stage-level `alphaFunc GE128`, otherwise one side is invisible and alpha renders white.
+- **Fading an alpha-tested model** (`alphaGen entity` + `blendFunc blend`, e.g. the decor `_inside` shaders) needs `alphaFunc GT0`, not GE128: the GLSL multiplies the texel by the entity alpha before the alpha test, so GE128 culls the whole model below 0.5. No `depthWrite` (see through the leaves). Particle sprites use `blendFunc blend` + `rgbGen vertex` + `alphaGen vertex`, no autosprite.
+- **Particle scripts** (`scripts/*.particle`, all loaded by enumeration): `a~b` variance is one-sided (`[a, a+b]`); `realLight` is deprecated; gravity is `acceleration*`, there is no `gravity` keyword.
 
 ### Build menu
 
@@ -216,7 +242,7 @@ The circular menus were replaced by a centered panel shared by both teams.
 
 ### Icons
 
-Custom icons follow the base game style: white flat silhouette on a transparent background, 150×150 grey+alpha PNG. They are generated by `tools/make_buildable_icons.py [out_dir]` (one function per buildable, listed in `ICONS`). `attr.cfg` icon paths have no extension and the renderer tries `webp, png, tga, jpg` in that order, so a `.jpg`/`.tga` next to a `.png` of the same name wins over it: keep one file per icon. Old icons are kept in `tools/legacy_icons/` (not packaged).
+Custom icons follow the base game style: white flat silhouette on a transparent background, 150×150 grey+alpha PNG. They are generated by `tools/make_buildable_icons.py [out_dir]` (one function per buildable, listed in `ICONS`; the repeater icon is `repeater()`). `attr.cfg` icon paths have no extension and the renderer tries `webp, png, tga, jpg` in that order, so a `.jpg`/`.tga` next to a `.png` of the same name wins over it: keep one file per icon. Old icons are kept in `tools/legacy_icons/` (not packaged).
 
 ## Known bugs fixed (do not reintroduce)
 
@@ -232,6 +258,7 @@ Custom icons follow the base game style: white flat silhouette on a transparent 
 - **Crate icon showing a drill**: the icon path pointed at a 3D shader; icons must be 2D images in `icons/`.
 - **Alien plants invisible after construction**: `BANIM_IDLE1` on the seed frame.
 - **Grass white or one-sided**: missing `cull none` / `alphaFunc GE128`.
+- **Client one-shot animation frozen on its last frame**: after a one-shot ends, `lerpFrame.animationNumber` still holds it; reset it to `BANIM_NONE` before triggering the same animation again (`CG_DecorTrigger`).
 - **Container top / plank / bridge front without texture**: corrupted or missing CRN files (see Textures).
 
 ## Ideas not done yet
@@ -240,6 +267,7 @@ Custom icons follow the base game style: white flat silhouette on a transparent 
 - The client stacking loop over all `MAX_GENTITIES` entries may be heavy.
 - Stacking on sloped surfaces (`tr.plane.normal` not vertical) and 3+ levels are untested.
 - Merge upstream 0.56.2 (66 commits, 120 files since 0.56.1).
+- Build zone outline: refine the segment ends by bisection between a valid and a rejected sample (holes at zone junctions); no cap on the number of repeaters yet (would need a `g_maxMiners`-like cvar + `IBE_*` + `MN_H_*`); bots never build repeaters.
 
 ## Submodule policy
 
