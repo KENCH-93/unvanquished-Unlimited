@@ -194,6 +194,56 @@ textures/karith/bdirt.jpg
 	}
 }
 
+// Tesla Generator RCZ (tourelle sci-fi, models/buildables/tesla/tesla.md3) —
+// généré par Buildable RCZ/tools/build_tesla.py, identique au pack RCZ Tremulous.
+models/buildables/tesla/tesla_rcz
+{
+	{
+		map models/buildables/tesla/tesla_rcz.jpg
+		rgbGen lightingDiffuse
+	}
+	{
+		map models/buildables/tesla/tesla_rcz_env.jpg
+		blendfunc filter
+		rgbGen identity
+		tcGen environment
+	}
+}
+
+models/buildables/tesla/tesla_rcz_glow
+{
+	nopicmip
+	{
+		map models/buildables/tesla/tesla_rcz_fx.jpg
+		rgbGen wave sin 0.8 0.2 0 1.5
+		tcMod scroll 0.1 0.4
+	}
+}
+
+models/buildables/tesla/tesla_rcz_core
+{
+	cull disable
+	nopicmip
+	{
+		map models/buildables/tesla/tesla_rcz_fx.jpg
+		blendfunc add
+		rgbGen wave sin 0.85 0.15 0 2
+		tcMod scroll 0.3 0.7
+	}
+}
+
+models/buildables/tesla/tesla_rcz_spark
+{
+	cull disable
+	nopicmip
+	{
+		map models/buildables/tesla/tesla_rcz_spark.jpg
+		blendfunc add
+		rgbGen wave sawtooth 0.3 1.0 0 3
+		tcMod scroll 1.5 0
+	}
+}
+
 // Tesla Generator — shaders from Tremulous
 models/tremulous/buildables/tesla/tesla_main
 {
