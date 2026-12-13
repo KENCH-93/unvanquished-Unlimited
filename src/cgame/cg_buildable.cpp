@@ -1657,6 +1657,12 @@ void CG_GhostBuildable( int buildableInfo )
 
 	CG_StackGhostLikeServer( buildable, ent.origin );
 
+	// The server centers the build zone on s.origin (no zOffset)
+	if ( buildable == BA_H_REPEATER || buildable == BA_H_REACTOR )
+	{
+		CG_BuildZone_NotePreview( buildable, ent.origin );
+	}
+
 	// Apply model zOffset AFTER stacking
 	VectorMA( ent.origin, bmc->zOffset, tr.plane.normal, ent.origin );
 
@@ -2973,7 +2979,7 @@ void CG_Buildable( centity_t *cent )
 			drawRange = cg_rangeMarkerWhenSpectating.Get();
 		}
 
-		drawRange &= (cg_buildableRangeMarkerMask & (1 << ba->number)) != 0;
+		drawRange &= (cg_buildableRangeMarkerMask & ( uint64_t( 1 ) << ba->number )) != 0;
 
 		dist = Distance( cent->lerpOrigin, cg.refdef.vieworg );
 

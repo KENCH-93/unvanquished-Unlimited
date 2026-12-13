@@ -622,7 +622,7 @@ static void CG_Menu( int menuType, int arg )
 			break;
 
 		case MN_H_NOBUILDZONE:
-			longMsg = _("You must build within range of a Reactor or Drill.");
+			longMsg = _("You must build within range of a Reactor or Repeater.");
 			shortMsg = _("Not within a build zone");
 			break;
 

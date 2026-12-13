@@ -1910,6 +1910,7 @@ void CG_DrawActiveFrame( int serverTime, bool demoPlayback )
 	{
 		CG_AddParticles();
 		CG_AddTrails();
+		CG_AddBuildZones(); // after CG_AddViewWeapon (ghost position) and before CG_DrawActive
 	}
 
 	// finish up the rest of the refdef

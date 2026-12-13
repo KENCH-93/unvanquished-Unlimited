@@ -229,6 +229,8 @@ components:
             - PrepareNetCode
             - FinishConstruction
             - Die
+            - PowerUp
+            - PowerDown
         requires:
             Thinking:
 
@@ -335,6 +337,10 @@ components:
         requires:
             HumanBuildable:
             MainBuildable:
+
+    Repeater:
+        requires:
+            HumanBuildable:
 
     Rocketpod:
         messages:
@@ -502,6 +508,10 @@ entities:
     Reactor:
         components:
             Reactor:
+
+    Repeater:
+        components:
+            Repeater:
 
     Rocketpod:
         components:

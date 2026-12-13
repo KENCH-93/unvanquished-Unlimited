@@ -883,6 +883,37 @@ class ReactorEntity: public Entity {
 };
 
 /** A specific entity. */
+class RepeaterEntity: public Entity {
+	public:
+		/** Initialization parameters for RepeaterEntity. */
+		struct Params {
+			gentity_t* oldEnt;
+			float Health_maxHealth;
+		};
+
+		/** Default constructor of RepeaterEntity. */
+		RepeaterEntity(Params params);
+
+		/** Default destructor of RepeaterEntity. */
+		virtual ~RepeaterEntity() = default;
+
+		DeferredFreeingComponent c_DeferredFreeingComponent; /**< RepeaterEntity's DeferredFreeingComponent instance. */
+		ThinkingComponent c_ThinkingComponent; /**< RepeaterEntity's ThinkingComponent instance. */
+		TeamComponent c_TeamComponent; /**< RepeaterEntity's TeamComponent instance. */
+		HealthComponent c_HealthComponent; /**< RepeaterEntity's HealthComponent instance. */
+		BuildableComponent c_BuildableComponent; /**< RepeaterEntity's BuildableComponent instance. */
+		HumanBuildableComponent c_HumanBuildableComponent; /**< RepeaterEntity's HumanBuildableComponent instance. */
+		RepeaterComponent c_RepeaterComponent; /**< RepeaterEntity's RepeaterComponent instance. */
+
+	private:
+		/** RepeaterEntity's message handler vtable. */
+		static const MessageHandler messageHandlers[];
+
+		/** RepeaterEntity's component offset table. */
+		static const int componentOffsets[];
+};
+
+/** A specific entity. */
 class RocketpodEntity: public Entity {
 	public:
 		/** Initialization parameters for RocketpodEntity. */

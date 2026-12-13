@@ -241,6 +241,8 @@ extern const int   DEFAULT_FREEKILL_PERIOD; // in s
 
 // resources
 extern const float RGS_RANGE; // must be > 0
+extern const float REACTOR_BUILD_RANGE; // human build zone radius around the active reactor, in u
+extern const float REPEATER_BUILD_RANGE; // human build zone radius around an active repeater, in u
 extern const int   DEFAULT_BP_INITIAL_BUDGET; // in BP
 extern const int   DEFAULT_BP_BUDGET_PER_MINER; // in BP
 extern const int   DEFAULT_BP_RECOVERY_INITIAL_RATE; // in BP/min

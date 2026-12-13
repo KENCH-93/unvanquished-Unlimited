@@ -474,7 +474,7 @@ enum itemBuildError_t
   IBE_ONEREACTOR,       // may not build two reactors
   IBE_NOHUMANBP,        // not enough build points (humans)
   IBE_NOMOREDRILLS,     // no more drills allowed
-  IBE_NOBUILDZONE,      // not within range of a reactor or drill
+  IBE_NOBUILDZONE,      // not within range of a reactor or repeater
 
   IBE_NORMAL,           // surface is too steep
   IBE_NOROOM,           // no room
@@ -718,6 +718,7 @@ enum buildable_t
   BA_H_SPRINGBOARD, // jump pad (stacking mod)
   BA_A_SPRINGBOARD, // alien jump pad (stacking mod)
   BA_A_SPIKE_TRAP,  // contact damage trap (stacking mod)
+  BA_H_REPEATER,    // build zone relay (anywhere, 0 BP, needs an active reactor)
 
   BA_NUM_BUILDABLES
 };

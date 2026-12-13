@@ -53,6 +53,19 @@ void MiningComponent::HandleDie(gentity_t* /*killer*/, meansOfDeath_t /*meansOfD
 	G_UpdateBuildPointBudgets();
 }
 
+void MiningComponent::HandlePowerUp() {
+	// An unpowered drill mines nothing (see Efficiency()): refresh the budgets when it comes back.
+	if (active && buildable_t(entity.oldEnt->s.modelindex) == BA_H_DRILL) {
+		G_UpdateBuildPointBudgets();
+	}
+}
+
+void MiningComponent::HandlePowerDown() {
+	if (active && buildable_t(entity.oldEnt->s.modelindex) == BA_H_DRILL) {
+		G_UpdateBuildPointBudgets();
+	}
+}
+
 float MiningComponent::InterferenceMod(float /*distance*/) {
 	// No interference: distance between miners has no impact on BP output.
 	return 1.0f;
@@ -100,5 +113,11 @@ void MiningComponent::InformNeighbors() {
 }
 
 float MiningComponent::Efficiency(bool predict) {
+	// A human drill outside every build zone (or without reactor) is powered off and does not mine.
+	// Leeches and passive DrillEntity buildables are not affected.
+	if (!predict && buildable_t(entity.oldEnt->s.modelindex) == BA_H_DRILL && !entity.oldEnt->powered) {
+		return 0.0f;
+	}
+
 	return predict ? predictedEfficiency : currentEfficiency;
 }

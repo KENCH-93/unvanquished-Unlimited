@@ -126,28 +126,27 @@ float G_DistanceToBase(gentity_t* self) {
 }
 
 #define INSIDE_BASE_MAX_DISTANCE 1000.0f
-#define REACTOR_BUILD_RANGE 1500.0f
-#define DRILL_BUILD_RANGE    750.0f
 
 /**
- * return Whether a position is within any human build zone (reactor or drill range)
+ * return Whether a position is within any human build zone: the active reactor (REACTOR_BUILD_RANGE) or an
+ * active repeater (REPEATER_BUILD_RANGE). Without an active reactor there is no zone at all, so a repeater
+ * only counts while a reactor is active. Drills do NOT create a zone.
  */
 static bool G_IsInBuildZone(vec3_t origin, team_t team) {
 	if (team != TEAM_HUMANS) return true; // Only humans have build zones
 
-	// Check reactor range
 	gentity_t* reactor = G_ActiveReactor();
-	if (reactor && Distance(origin, reactor->s.origin) < REACTOR_BUILD_RANGE) {
+	if (!reactor) return false;
+
+	if (Distance(origin, reactor->s.origin) < REACTOR_BUILD_RANGE) {
 		return true;
 	}
 
-	// Check drill ranges (only actual drills, not passive buildables that reuse DrillEntity)
 	bool inZone = false;
-	ForEntities<MiningComponent>([&](Entity& entity, MiningComponent&) {
+	ForEntities<RepeaterComponent>([&](Entity& entity, RepeaterComponent&) {
 		if (inZone) return;
-		if (buildable_t(entity.oldEnt->s.modelindex) != BA_H_DRILL) return;
 		if (!entity.Get<BuildableComponent>()->Active()) return;
-		if (Distance(origin, entity.oldEnt->s.origin) < DRILL_BUILD_RANGE) {
+		if (Distance(origin, entity.oldEnt->s.origin) < REPEATER_BUILD_RANGE) {
 			inZone = true;
 		}
 	});
@@ -545,11 +544,28 @@ void G_UpdateBuildablePowerStates()
 		ForEntities<BuildableComponent>([&](Entity& entity, BuildableComponent& buildableComponent) {
 			if (G_Team(entity.oldEnt) != team) return;
 
-			// Never shut down the main buildable or actual miners (drill/leech)
+			const buildable_t buildable = buildable_t(entity.oldEnt->s.modelindex);
+
+			// Repeater: zone source costing no BP. Its power follows the main buildable only. Explicit two-way
+			// set: structures with 0 BP are never re-powered by the surplus pass below (see the "no cost" return).
+			if (team == TEAM_HUMANS && buildable == BA_H_REPEATER) {
+				buildableComponent.SetPowerState(activeMainBuildable != nullptr);
+				return;
+			}
+
+			// Never shut down the main buildable
 			if (entity.Get<MainBuildableComponent>()) return;
+
 			if (entity.Get<MiningComponent>()) {
-				buildable_t buildable = buildable_t(entity.oldEnt->s.modelindex);
-				if (buildable == BA_H_DRILL || buildable == BA_A_LEECH) return;
+				// Drill: exempt from BP-deficit shutdown, but needs a build zone (reactor or active repeater).
+				// Explicit two-way set for the same 0-BP reason as above.
+				if (buildable == BA_H_DRILL) {
+					buildableComponent.SetPowerState(activeMainBuildable != nullptr &&
+						G_IsInBuildZone(entity.oldEnt->s.origin, TEAM_HUMANS));
+					return;
+				}
+				// Leech: untouched
+				if (buildable == BA_A_LEECH) return;
 			}
 
 			// Never shut down spawns.
@@ -562,7 +578,7 @@ void G_UpdateBuildablePowerStates()
 				return;
 			}
 
-			// Power off human buildables outside any build zone (reactor or drill range)
+			// Power off human buildables outside any build zone (reactor or repeater range)
 			if (team == TEAM_HUMANS && !G_IsInBuildZone(entity.oldEnt->s.origin, TEAM_HUMANS)) {
 				buildableComponent.SetPowerState(false);
 				return;
@@ -782,6 +798,7 @@ static int CompareBuildablesForRemoval(const void* a, const void* b)
 		BA_H_BRICKH,
 		BA_H_FLAGH,
 		BA_H_TESLA,
+		BA_H_REPEATER,
 		BA_H_REACTOR
 	};
 
@@ -1499,8 +1516,8 @@ itemBuildError_t G_CanBuild(gentity_t* ent, buildable_t buildable, int /*distanc
 			}
 		}
 
-		// Check build zone: only reactor and drill can be built outside zones
-		if (reason == IBE_NONE && buildable != BA_H_REACTOR && buildable != BA_H_DRILL)
+		// Check build zone: only reactor and repeater can be built outside zones
+		if (reason == IBE_NONE && buildable != BA_H_REACTOR && buildable != BA_H_REPEATER)
 		{
 			if (!G_IsInBuildZone(origin, TEAM_HUMANS))
 			{
@@ -1727,6 +1744,11 @@ static void BuildableSpawnCBSE(gentity_t* ent, buildable_t buildable) {
 
 	case BA_H_REACTOR: {
 		BUILDABLE_ENTITY_CREATE(ReactorEntity);
+		break;
+	}
+
+	case BA_H_REPEATER: {
+		BUILDABLE_ENTITY_CREATE(RepeaterEntity);
 		break;
 	}
 
@@ -1993,6 +2015,11 @@ static gentity_t* SpawnBuildable(gentity_t* builder, buildable_t buildable, cons
 		break;
 
 	case BA_H_REACTOR:
+	case BA_H_REPEATER:
+		// Build zone sources must reach every human client whatever the PVS, so the client can draw the
+		// union of the zones (cg_buildzone.cpp). SVF_CLIENTMASK is NOT usable here: it would also hide the
+		// buildable from the other team's normal PVS flow (sv_snapshot.cpp checks it before SVF_BROADCAST).
+		built->r.svFlags |= SVF_BROADCAST;
 		break;
 
 	default:

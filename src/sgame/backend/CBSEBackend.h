@@ -78,6 +78,7 @@ class DrillComponent;
 class MedipadComponent;
 class MGTurretComponent;
 class ReactorComponent;
+class RepeaterComponent;
 class RocketpodComponent;
 class TelenodeComponent;
 
@@ -235,12 +236,16 @@ namespace detail {
 		static const int value = 35;
 	};
 
-	template<> struct ComponentPriority<RocketpodComponent> {
+	template<> struct ComponentPriority<RepeaterComponent> {
 		static const int value = 36;
 	};
 
-	template<> struct ComponentPriority<TelenodeComponent> {
+	template<> struct ComponentPriority<RocketpodComponent> {
 		static const int value = 37;
+	};
+
+	template<> struct ComponentPriority<TelenodeComponent> {
+		static const int value = 38;
 	};
 };
 
@@ -2465,6 +2470,74 @@ class ReactorComponentBase {
 		MainBuildableComponent& r_MainBuildableComponent; /**< A component of the owning entity that this component depends on. */
 
 		static std::set<ReactorComponent*> allSet;
+};
+
+/** Base class of RepeaterComponent. */
+class RepeaterComponentBase {
+	public:
+		/**
+		 * @brief RepeaterComponentBase constructor.
+		 * @param entity The entity that owns this component.
+		 * @param r_HumanBuildableComponent A HumanBuildableComponent instance that this component depends on.
+		 */
+		RepeaterComponentBase(Entity& entity, HumanBuildableComponent& r_HumanBuildableComponent)
+			: entity(entity), r_HumanBuildableComponent(r_HumanBuildableComponent){
+			allSet.insert(reinterpret_cast<RepeaterComponent*>(this));
+		}
+
+		~RepeaterComponentBase() {
+			allSet.erase(reinterpret_cast<RepeaterComponent*>(this));
+		}
+
+		/**
+		 * @return A reference to the HumanBuildableComponent of the owning entity.
+		 */
+		HumanBuildableComponent& GetHumanBuildableComponent();
+		const HumanBuildableComponent& GetHumanBuildableComponent() const;
+
+		/**
+		 * @return A reference to the BuildableComponent of the owning entity.
+		 */
+		BuildableComponent& GetBuildableComponent();
+		const BuildableComponent& GetBuildableComponent() const;
+
+		/**
+		 * @return A reference to the TeamComponent of the owning entity.
+		 */
+		TeamComponent& GetTeamComponent();
+		const TeamComponent& GetTeamComponent() const;
+
+		/**
+		 * @return A reference to the HealthComponent of the owning entity.
+		 */
+		HealthComponent& GetHealthComponent();
+		const HealthComponent& GetHealthComponent() const;
+
+		/**
+		 * @return A reference to the ThinkingComponent of the owning entity.
+		 */
+		ThinkingComponent& GetThinkingComponent();
+		const ThinkingComponent& GetThinkingComponent() const;
+
+		/**
+		 * @return A reference to the DeferredFreeingComponent of the owning entity.
+		 */
+		DeferredFreeingComponent& GetDeferredFreeingComponent();
+		const DeferredFreeingComponent& GetDeferredFreeingComponent() const;
+
+		/** A reference to the entity that owns the component instance. Allows sending back messages. */
+		Entity& entity;
+
+		static AllComponents<RepeaterComponent> GetAll() {
+			return {allSet};
+		}
+
+	protected:
+
+	private:
+		HumanBuildableComponent& r_HumanBuildableComponent; /**< A component of the owning entity that this component depends on. */
+
+		static std::set<RepeaterComponent*> allSet;
 };
 
 /** Base class of RocketpodComponent. */

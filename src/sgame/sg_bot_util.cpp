@@ -374,6 +374,7 @@ float BotGetResupplyScore( gentity_t *self )
 			{
 				dist = std::min( dist, closestBuildings[ BA_H_REACTOR ].distance );
 				dist = std::min( dist, closestBuildings[ BA_H_DRILL ].distance );
+				dist = std::min( dist, closestBuildings[ BA_H_REPEATER ].distance );
 			}
 			break;
 		default:

@@ -131,7 +131,7 @@ Cvar::Cvar<float> cg_rangeMarkerLineThickness("cg_rangeMarkerLineThickness", "th
 Cvar::Cvar<bool> cg_rangeMarkerForBlueprint("cg_rangeMarkerForBlueprint", "show range marker when placing buildable", Cvar::NONE, true);
 Cvar::Modified<Cvar::Cvar<std::string>> cg_rangeMarkerBuildableTypes("cg_rangeMarkerBuildableTypes", "list of buildables or buildable types to show range marker for", Cvar::NONE, "support");
 Cvar::Cvar<bool> cg_rangeMarkerWhenSpectating("cg_rangeMarkerWhenSpectating", "show buildable ranges while spectating", Cvar::NONE, false);
-int cg_buildableRangeMarkerMask;
+uint64_t cg_buildableRangeMarkerMask;
 Cvar::Range<Cvar::Cvar<float>> cg_binaryShaderScreenScale("cg_binaryShaderScreenScale", "fraction of screen to draw buildable range marker outlines on", Cvar::NONE, 1.0, 0, 1);
 
 Cvar::Cvar<float> cg_painBlendUpRate("cg_painBlendUpRate", "how fast the pain indicator will appear", Cvar::NONE, 10.0);
@@ -249,35 +249,41 @@ void CG_SetPVars()
 CG_UpdateBuildableRangeMarkerMask
 ================
 */
+// 64 bits: buildable_t values go beyond 31 (C++14: no constexpr lambda)
+static constexpr uint64_t BM( buildable_t b )
+{
+	return uint64_t( 1 ) << b;
+}
+
 void CG_UpdateBuildableRangeMarkerMask()
 {
-	constexpr int buildables_alien =
-		     ( 1 << BA_A_OVERMIND ) | ( 1 << BA_A_SPAWN ) |
-		     ( 1 << BA_A_ACIDTUBE ) | ( 1 << BA_A_TRAPPER ) |
-		     ( 1 << BA_A_HIVE ) | ( 1 << BA_A_LEECH ) |
-		     ( 1 << BA_A_BOOSTER ) | ( 1 << BA_A_TREE ); // TODO: add spiker
+	constexpr uint64_t buildables_alien =
+		     BM( BA_A_OVERMIND ) | BM( BA_A_SPAWN ) |
+		     BM( BA_A_ACIDTUBE ) | BM( BA_A_TRAPPER ) |
+		     BM( BA_A_HIVE ) | BM( BA_A_LEECH ) |
+		     BM( BA_A_BOOSTER ) | BM( BA_A_TREE ); // TODO: add spiker
 
-	constexpr int buildables_human =
-		     ( 1 << BA_H_REACTOR ) | ( 1 << BA_H_MGTURRET ) |
-		     ( 1 << BA_H_ROCKETPOD ) | ( 1 << BA_H_DRILL ) |
-		     ( 1 << BA_H_CRATE );
+	constexpr uint64_t buildables_human =
+		     BM( BA_H_REACTOR ) | BM( BA_H_MGTURRET ) |
+		     BM( BA_H_ROCKETPOD ) | BM( BA_H_DRILL ) |
+		     BM( BA_H_CRATE ) | BM( BA_H_REPEATER );
 
-	constexpr int buildables_support =
-		     ( 1 << BA_A_OVERMIND ) | ( 1 << BA_A_SPAWN ) |
-		     ( 1 << BA_A_LEECH ) | ( 1 << BA_A_BOOSTER ) | ( 1 << BA_A_TREE ) |
-		     ( 1 << BA_H_REACTOR ) | ( 1 << BA_H_DRILL ) |
-		     ( 1 << BA_H_CRATE );
+	constexpr uint64_t buildables_support =
+		     BM( BA_A_OVERMIND ) | BM( BA_A_SPAWN ) |
+		     BM( BA_A_LEECH ) | BM( BA_A_BOOSTER ) | BM( BA_A_TREE ) |
+		     BM( BA_H_REACTOR ) | BM( BA_H_DRILL ) |
+		     BM( BA_H_CRATE ) | BM( BA_H_REPEATER );
 
-	constexpr int buildables_offensive =
-		     ( 1 << BA_A_ACIDTUBE ) | ( 1 << BA_A_TRAPPER ) |
-		     ( 1 << BA_A_HIVE ) | ( 1 << BA_H_MGTURRET ) |
-		     ( 1 << BA_H_ROCKETPOD ); // TODO: add spiker
+	constexpr uint64_t buildables_offensive =
+		     BM( BA_A_ACIDTUBE ) | BM( BA_A_TRAPPER ) |
+		     BM( BA_A_HIVE ) | BM( BA_H_MGTURRET ) |
+		     BM( BA_H_ROCKETPOD ); // TODO: add spiker
 
 	static_assert( (buildables_alien | buildables_human) == (buildables_support | buildables_offensive), "you probably forgot to add a buildable in either list" );
 	static_assert( (buildables_alien & buildables_human) == 0, "buildable can't be both human and alien" );
 	static_assert( (buildables_support & buildables_offensive) == 0, "buildables are likely not supposed to be both offensive and defensive" ); // optional
 
-	constexpr struct { const char *key; int buildableMask; } mappings[] = {
+	constexpr struct { const char *key; uint64_t buildableMask; } mappings[] = {
 		{ "all",            buildables_alien | buildables_human     },
 		{ "alien",          buildables_alien                        },
 		{ "human",          buildables_human                        },
@@ -292,7 +298,7 @@ void CG_UpdateBuildableRangeMarkerMask()
 
 	if ( Util::optional<std::string> structureList = cg_rangeMarkerBuildableTypes.GetModifiedValue() )
 	{
-		int brmMask = 0;
+		uint64_t brmMask = 0;
 
 		for (Parse_WordListSplitter marker(*std::move(structureList)); *marker; ++marker)
 		{
@@ -301,7 +307,7 @@ void CG_UpdateBuildableRangeMarkerMask()
 			if ( buildable != BA_NONE )
 			{
 				// add it to list
-				brmMask |= 1 << buildable;
+				brmMask |= BM( buildable );
 			}
 			else
 			{
@@ -801,6 +807,7 @@ static void CG_RegisterGraphics()
 	cgs.media.greenBuildShader = trap_R_RegisterShader("gfx/buildables/common/greenbuild", RSF_DEFAULT );
 	cgs.media.yellowBuildShader = trap_R_RegisterShader("gfx/buildables/common/yellowbuild", RSF_DEFAULT );
 	cgs.media.redBuildShader = trap_R_RegisterShader("gfx/buildables/common/redbuild", RSF_DEFAULT );
+	CG_BuildZone_Register();
 	cgs.media.humanConstructingShader = trap_R_RegisterShader("gfx/buildables/human_base/spawning", RSF_DEFAULT);
 	cgs.media.bushInsideShader = trap_R_RegisterShader("models/buildables/bush/bush_inside", RSF_DEFAULT );
 	cgs.media.grassInsideShader = trap_R_RegisterShader("models/buildables/grass/grass_inside", RSF_DEFAULT );

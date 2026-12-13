@@ -1794,6 +1794,70 @@ std::set<ReactorComponent*> ReactorComponentBase::allSet;
 /**
  * @return A reference to the HumanBuildableComponent of the owning entity.
  */
+HumanBuildableComponent& RepeaterComponentBase::GetHumanBuildableComponent() {
+    return r_HumanBuildableComponent;
+}
+const HumanBuildableComponent& RepeaterComponentBase::GetHumanBuildableComponent() const {
+    return r_HumanBuildableComponent;
+}
+
+
+/**
+ * @return A reference to the BuildableComponent of the owning entity.
+ */
+BuildableComponent& RepeaterComponentBase::GetBuildableComponent() {
+    return r_HumanBuildableComponent.GetBuildableComponent();
+}
+const BuildableComponent& RepeaterComponentBase::GetBuildableComponent() const {
+    return r_HumanBuildableComponent.GetBuildableComponent();
+}
+
+/**
+ * @return A reference to the TeamComponent of the owning entity.
+ */
+TeamComponent& RepeaterComponentBase::GetTeamComponent() {
+    return r_HumanBuildableComponent.GetTeamComponent();
+}
+const TeamComponent& RepeaterComponentBase::GetTeamComponent() const {
+    return r_HumanBuildableComponent.GetTeamComponent();
+}
+
+/**
+ * @return A reference to the HealthComponent of the owning entity.
+ */
+HealthComponent& RepeaterComponentBase::GetHealthComponent() {
+    return r_HumanBuildableComponent.GetHealthComponent();
+}
+const HealthComponent& RepeaterComponentBase::GetHealthComponent() const {
+    return r_HumanBuildableComponent.GetHealthComponent();
+}
+
+/**
+ * @return A reference to the ThinkingComponent of the owning entity.
+ */
+ThinkingComponent& RepeaterComponentBase::GetThinkingComponent() {
+    return r_HumanBuildableComponent.GetThinkingComponent();
+}
+const ThinkingComponent& RepeaterComponentBase::GetThinkingComponent() const {
+    return r_HumanBuildableComponent.GetThinkingComponent();
+}
+
+/**
+ * @return A reference to the DeferredFreeingComponent of the owning entity.
+ */
+DeferredFreeingComponent& RepeaterComponentBase::GetDeferredFreeingComponent() {
+    return r_HumanBuildableComponent.GetDeferredFreeingComponent();
+}
+const DeferredFreeingComponent& RepeaterComponentBase::GetDeferredFreeingComponent() const {
+    return r_HumanBuildableComponent.GetDeferredFreeingComponent();
+}
+
+
+std::set<RepeaterComponent*> RepeaterComponentBase::allSet;
+
+/**
+ * @return A reference to the HumanBuildableComponent of the owning entity.
+ */
 HumanBuildableComponent& RocketpodComponentBase::GetHumanBuildableComponent() {
     return r_HumanBuildableComponent;
 }
@@ -1987,6 +2051,7 @@ const int EmptyEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
 
 // EmptyEntity's message dispatcher vtable.
@@ -2025,6 +2090,7 @@ const int ClientEntity::componentOffsets[] = {
 	0,
 	0,
 	myoffsetof(ClientEntity, c_ClientComponent),
+	0,
 	0,
 	0,
 	0,
@@ -2097,6 +2163,7 @@ const int SpectatorEntity::componentOffsets[] = {
 	0,
 	0,
 	myoffsetof(SpectatorEntity, c_SpectatorComponent),
+	0,
 	0,
 	0,
 	0,
@@ -2199,7 +2266,22 @@ const int DretchEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
+
+// DretchEntity's ApplyDamageModifier message dispatcher.
+void h_Dretch_ApplyDamageModifier(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<DretchEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
+}
+
+// DretchEntity's Heal message dispatcher.
+void h_Dretch_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<DretchEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
 
 // DretchEntity's Damage message dispatcher.
 void h_Dretch_Damage(Entity* _entity, const void* _data) {
@@ -2209,24 +2291,10 @@ void h_Dretch_Damage(Entity* _entity, const void* _data) {
 	entity->c_KnockbackComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
-// DretchEntity's ApplyDamageModifier message dispatcher.
-void h_Dretch_ApplyDamageModifier(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<DretchEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
-}
-
 // DretchEntity's PrepareNetCode message dispatcher.
 void h_Dretch_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<DretchEntity*>(_entity);
 	entity->c_HealthComponent.HandlePrepareNetCode();
-}
-
-// DretchEntity's Heal message dispatcher.
-void h_Dretch_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<DretchEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // DretchEntity's message dispatcher vtable.
@@ -2300,7 +2368,22 @@ const int MantisEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
+
+// MantisEntity's ApplyDamageModifier message dispatcher.
+void h_Mantis_ApplyDamageModifier(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<MantisEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
+}
+
+// MantisEntity's Heal message dispatcher.
+void h_Mantis_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<MantisEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
 
 // MantisEntity's Damage message dispatcher.
 void h_Mantis_Damage(Entity* _entity, const void* _data) {
@@ -2310,24 +2393,10 @@ void h_Mantis_Damage(Entity* _entity, const void* _data) {
 	entity->c_KnockbackComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
-// MantisEntity's ApplyDamageModifier message dispatcher.
-void h_Mantis_ApplyDamageModifier(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<MantisEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
-}
-
 // MantisEntity's PrepareNetCode message dispatcher.
 void h_Mantis_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<MantisEntity*>(_entity);
 	entity->c_HealthComponent.HandlePrepareNetCode();
-}
-
-// MantisEntity's Heal message dispatcher.
-void h_Mantis_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<MantisEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // MantisEntity's message dispatcher vtable.
@@ -2401,7 +2470,22 @@ const int MarauderEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
+
+// MarauderEntity's ApplyDamageModifier message dispatcher.
+void h_Marauder_ApplyDamageModifier(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<MarauderEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
+}
+
+// MarauderEntity's Heal message dispatcher.
+void h_Marauder_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<MarauderEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
 
 // MarauderEntity's Damage message dispatcher.
 void h_Marauder_Damage(Entity* _entity, const void* _data) {
@@ -2411,24 +2495,10 @@ void h_Marauder_Damage(Entity* _entity, const void* _data) {
 	entity->c_KnockbackComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
-// MarauderEntity's ApplyDamageModifier message dispatcher.
-void h_Marauder_ApplyDamageModifier(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<MarauderEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
-}
-
 // MarauderEntity's PrepareNetCode message dispatcher.
 void h_Marauder_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<MarauderEntity*>(_entity);
 	entity->c_HealthComponent.HandlePrepareNetCode();
-}
-
-// MarauderEntity's Heal message dispatcher.
-void h_Marauder_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<MarauderEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // MarauderEntity's message dispatcher vtable.
@@ -2502,7 +2572,22 @@ const int AdvMarauderEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
+
+// AdvMarauderEntity's ApplyDamageModifier message dispatcher.
+void h_AdvMarauder_ApplyDamageModifier(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<AdvMarauderEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
+}
+
+// AdvMarauderEntity's Heal message dispatcher.
+void h_AdvMarauder_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<AdvMarauderEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
 
 // AdvMarauderEntity's Damage message dispatcher.
 void h_AdvMarauder_Damage(Entity* _entity, const void* _data) {
@@ -2512,24 +2597,10 @@ void h_AdvMarauder_Damage(Entity* _entity, const void* _data) {
 	entity->c_KnockbackComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
-// AdvMarauderEntity's ApplyDamageModifier message dispatcher.
-void h_AdvMarauder_ApplyDamageModifier(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<AdvMarauderEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
-}
-
 // AdvMarauderEntity's PrepareNetCode message dispatcher.
 void h_AdvMarauder_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<AdvMarauderEntity*>(_entity);
 	entity->c_HealthComponent.HandlePrepareNetCode();
-}
-
-// AdvMarauderEntity's Heal message dispatcher.
-void h_AdvMarauder_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<AdvMarauderEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // AdvMarauderEntity's message dispatcher vtable.
@@ -2603,7 +2674,22 @@ const int DragoonEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
+
+// DragoonEntity's ApplyDamageModifier message dispatcher.
+void h_Dragoon_ApplyDamageModifier(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<DragoonEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
+}
+
+// DragoonEntity's Heal message dispatcher.
+void h_Dragoon_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<DragoonEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
 
 // DragoonEntity's Damage message dispatcher.
 void h_Dragoon_Damage(Entity* _entity, const void* _data) {
@@ -2613,24 +2699,10 @@ void h_Dragoon_Damage(Entity* _entity, const void* _data) {
 	entity->c_KnockbackComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
-// DragoonEntity's ApplyDamageModifier message dispatcher.
-void h_Dragoon_ApplyDamageModifier(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<DragoonEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
-}
-
 // DragoonEntity's PrepareNetCode message dispatcher.
 void h_Dragoon_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<DragoonEntity*>(_entity);
 	entity->c_HealthComponent.HandlePrepareNetCode();
-}
-
-// DragoonEntity's Heal message dispatcher.
-void h_Dragoon_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<DragoonEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // DragoonEntity's message dispatcher vtable.
@@ -2704,7 +2776,22 @@ const int AdvDragoonEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
+
+// AdvDragoonEntity's ApplyDamageModifier message dispatcher.
+void h_AdvDragoon_ApplyDamageModifier(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<AdvDragoonEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
+}
+
+// AdvDragoonEntity's Heal message dispatcher.
+void h_AdvDragoon_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<AdvDragoonEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
 
 // AdvDragoonEntity's Damage message dispatcher.
 void h_AdvDragoon_Damage(Entity* _entity, const void* _data) {
@@ -2714,24 +2801,10 @@ void h_AdvDragoon_Damage(Entity* _entity, const void* _data) {
 	entity->c_KnockbackComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
-// AdvDragoonEntity's ApplyDamageModifier message dispatcher.
-void h_AdvDragoon_ApplyDamageModifier(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<AdvDragoonEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
-}
-
 // AdvDragoonEntity's PrepareNetCode message dispatcher.
 void h_AdvDragoon_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<AdvDragoonEntity*>(_entity);
 	entity->c_HealthComponent.HandlePrepareNetCode();
-}
-
-// AdvDragoonEntity's Heal message dispatcher.
-void h_AdvDragoon_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<AdvDragoonEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // AdvDragoonEntity's message dispatcher vtable.
@@ -2805,7 +2878,22 @@ const int TyrantEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
+
+// TyrantEntity's ApplyDamageModifier message dispatcher.
+void h_Tyrant_ApplyDamageModifier(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<TyrantEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
+}
+
+// TyrantEntity's Heal message dispatcher.
+void h_Tyrant_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<TyrantEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
 
 // TyrantEntity's Damage message dispatcher.
 void h_Tyrant_Damage(Entity* _entity, const void* _data) {
@@ -2815,24 +2903,10 @@ void h_Tyrant_Damage(Entity* _entity, const void* _data) {
 	entity->c_KnockbackComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
-// TyrantEntity's ApplyDamageModifier message dispatcher.
-void h_Tyrant_ApplyDamageModifier(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<TyrantEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
-}
-
 // TyrantEntity's PrepareNetCode message dispatcher.
 void h_Tyrant_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<TyrantEntity*>(_entity);
 	entity->c_HealthComponent.HandlePrepareNetCode();
-}
-
-// TyrantEntity's Heal message dispatcher.
-void h_Tyrant_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<TyrantEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // TyrantEntity's message dispatcher vtable.
@@ -2906,7 +2980,22 @@ const int GrangerEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
+
+// GrangerEntity's ApplyDamageModifier message dispatcher.
+void h_Granger_ApplyDamageModifier(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<GrangerEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
+}
+
+// GrangerEntity's Heal message dispatcher.
+void h_Granger_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<GrangerEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
 
 // GrangerEntity's Damage message dispatcher.
 void h_Granger_Damage(Entity* _entity, const void* _data) {
@@ -2916,24 +3005,10 @@ void h_Granger_Damage(Entity* _entity, const void* _data) {
 	entity->c_KnockbackComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
-// GrangerEntity's ApplyDamageModifier message dispatcher.
-void h_Granger_ApplyDamageModifier(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<GrangerEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
-}
-
 // GrangerEntity's PrepareNetCode message dispatcher.
 void h_Granger_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<GrangerEntity*>(_entity);
 	entity->c_HealthComponent.HandlePrepareNetCode();
-}
-
-// GrangerEntity's Heal message dispatcher.
-void h_Granger_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<GrangerEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // GrangerEntity's message dispatcher vtable.
@@ -3007,7 +3082,22 @@ const int AdvGrangerEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
+
+// AdvGrangerEntity's ApplyDamageModifier message dispatcher.
+void h_AdvGranger_ApplyDamageModifier(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<AdvGrangerEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
+}
+
+// AdvGrangerEntity's Heal message dispatcher.
+void h_AdvGranger_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<AdvGrangerEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
 
 // AdvGrangerEntity's Damage message dispatcher.
 void h_AdvGranger_Damage(Entity* _entity, const void* _data) {
@@ -3017,24 +3107,10 @@ void h_AdvGranger_Damage(Entity* _entity, const void* _data) {
 	entity->c_KnockbackComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
-// AdvGrangerEntity's ApplyDamageModifier message dispatcher.
-void h_AdvGranger_ApplyDamageModifier(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<AdvGrangerEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
-}
-
 // AdvGrangerEntity's PrepareNetCode message dispatcher.
 void h_AdvGranger_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<AdvGrangerEntity*>(_entity);
 	entity->c_HealthComponent.HandlePrepareNetCode();
-}
-
-// AdvGrangerEntity's Heal message dispatcher.
-void h_AdvGranger_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<AdvGrangerEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // AdvGrangerEntity's message dispatcher vtable.
@@ -3108,7 +3184,22 @@ const int HumanEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
+
+// HumanEntity's ApplyDamageModifier message dispatcher.
+void h_Human_ApplyDamageModifier(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<HumanEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
+}
+
+// HumanEntity's Heal message dispatcher.
+void h_Human_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<HumanEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
 
 // HumanEntity's Damage message dispatcher.
 void h_Human_Damage(Entity* _entity, const void* _data) {
@@ -3118,24 +3209,10 @@ void h_Human_Damage(Entity* _entity, const void* _data) {
 	entity->c_KnockbackComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
-// HumanEntity's ApplyDamageModifier message dispatcher.
-void h_Human_ApplyDamageModifier(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<HumanEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float&, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_ArmorComponent.HandleApplyDamageModifier(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data));
-}
-
 // HumanEntity's PrepareNetCode message dispatcher.
 void h_Human_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<HumanEntity*>(_entity);
 	entity->c_HealthComponent.HandlePrepareNetCode();
-}
-
-// HumanEntity's Heal message dispatcher.
-void h_Human_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<HumanEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // HumanEntity's message dispatcher vtable.
@@ -3209,15 +3286,8 @@ const int AcidTubeEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
-
-// AcidTubeEntity's PrepareNetCode message dispatcher.
-void h_AcidTube_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<AcidTubeEntity*>(_entity);
-	entity->c_IgnitableComponent.HandlePrepareNetCode();
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
-}
 
 // AcidTubeEntity's Die message dispatcher.
 void h_AcidTube_Die(Entity* _entity, const void* _data) {
@@ -3227,11 +3297,11 @@ void h_AcidTube_Die(Entity* _entity, const void* _data) {
 	entity->c_AlienBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
-// AcidTubeEntity's Ignite message dispatcher.
-void h_AcidTube_Ignite(Entity* _entity, const void* _data) {
+// AcidTubeEntity's Heal message dispatcher.
+void h_AcidTube_Heal(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<AcidTubeEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
-	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // AcidTubeEntity's Damage message dispatcher.
@@ -3242,6 +3312,14 @@ void h_AcidTube_Damage(Entity* _entity, const void* _data) {
 	entity->c_AlienBuildableComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
+// AcidTubeEntity's PrepareNetCode message dispatcher.
+void h_AcidTube_PrepareNetCode(Entity* _entity, const void*) {
+	auto* entity = static_cast<AcidTubeEntity*>(_entity);
+	entity->c_IgnitableComponent.HandlePrepareNetCode();
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+}
+
 // AcidTubeEntity's Extinguish message dispatcher.
 void h_AcidTube_Extinguish(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<AcidTubeEntity*>(_entity);
@@ -3249,11 +3327,11 @@ void h_AcidTube_Extinguish(Entity* _entity, const void* _data) {
 	entity->c_IgnitableComponent.HandleExtinguish(std::get<0>(*data));
 }
 
-// AcidTubeEntity's Heal message dispatcher.
-void h_AcidTube_Heal(Entity* _entity, const void* _data) {
+// AcidTubeEntity's Ignite message dispatcher.
+void h_AcidTube_Ignite(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<AcidTubeEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
+	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
 }
 
 // AcidTubeEntity's FreeAt message dispatcher.
@@ -3336,15 +3414,8 @@ const int BarricadeEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
-
-// BarricadeEntity's PrepareNetCode message dispatcher.
-void h_Barricade_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<BarricadeEntity*>(_entity);
-	entity->c_IgnitableComponent.HandlePrepareNetCode();
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
-}
 
 // BarricadeEntity's Die message dispatcher.
 void h_Barricade_Die(Entity* _entity, const void* _data) {
@@ -3355,11 +3426,11 @@ void h_Barricade_Die(Entity* _entity, const void* _data) {
 	entity->c_BarricadeComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
-// BarricadeEntity's Ignite message dispatcher.
-void h_Barricade_Ignite(Entity* _entity, const void* _data) {
+// BarricadeEntity's Heal message dispatcher.
+void h_Barricade_Heal(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<BarricadeEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
-	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // BarricadeEntity's Damage message dispatcher.
@@ -3371,6 +3442,14 @@ void h_Barricade_Damage(Entity* _entity, const void* _data) {
 	entity->c_BarricadeComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
+// BarricadeEntity's PrepareNetCode message dispatcher.
+void h_Barricade_PrepareNetCode(Entity* _entity, const void*) {
+	auto* entity = static_cast<BarricadeEntity*>(_entity);
+	entity->c_IgnitableComponent.HandlePrepareNetCode();
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+}
+
 // BarricadeEntity's Extinguish message dispatcher.
 void h_Barricade_Extinguish(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<BarricadeEntity*>(_entity);
@@ -3378,11 +3457,11 @@ void h_Barricade_Extinguish(Entity* _entity, const void* _data) {
 	entity->c_IgnitableComponent.HandleExtinguish(std::get<0>(*data));
 }
 
-// BarricadeEntity's Heal message dispatcher.
-void h_Barricade_Heal(Entity* _entity, const void* _data) {
+// BarricadeEntity's Ignite message dispatcher.
+void h_Barricade_Ignite(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<BarricadeEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
+	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
 }
 
 // BarricadeEntity's FreeAt message dispatcher.
@@ -3465,15 +3544,8 @@ const int BoosterEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
-
-// BoosterEntity's PrepareNetCode message dispatcher.
-void h_Booster_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<BoosterEntity*>(_entity);
-	entity->c_IgnitableComponent.HandlePrepareNetCode();
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
-}
 
 // BoosterEntity's Die message dispatcher.
 void h_Booster_Die(Entity* _entity, const void* _data) {
@@ -3483,11 +3555,11 @@ void h_Booster_Die(Entity* _entity, const void* _data) {
 	entity->c_AlienBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
-// BoosterEntity's Ignite message dispatcher.
-void h_Booster_Ignite(Entity* _entity, const void* _data) {
+// BoosterEntity's Heal message dispatcher.
+void h_Booster_Heal(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<BoosterEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
-	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // BoosterEntity's Damage message dispatcher.
@@ -3498,6 +3570,14 @@ void h_Booster_Damage(Entity* _entity, const void* _data) {
 	entity->c_AlienBuildableComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
+// BoosterEntity's PrepareNetCode message dispatcher.
+void h_Booster_PrepareNetCode(Entity* _entity, const void*) {
+	auto* entity = static_cast<BoosterEntity*>(_entity);
+	entity->c_IgnitableComponent.HandlePrepareNetCode();
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+}
+
 // BoosterEntity's Extinguish message dispatcher.
 void h_Booster_Extinguish(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<BoosterEntity*>(_entity);
@@ -3505,11 +3585,11 @@ void h_Booster_Extinguish(Entity* _entity, const void* _data) {
 	entity->c_IgnitableComponent.HandleExtinguish(std::get<0>(*data));
 }
 
-// BoosterEntity's Heal message dispatcher.
-void h_Booster_Heal(Entity* _entity, const void* _data) {
+// BoosterEntity's Ignite message dispatcher.
+void h_Booster_Ignite(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<BoosterEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
+	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
 }
 
 // BoosterEntity's FreeAt message dispatcher.
@@ -3592,15 +3672,8 @@ const int EggEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
-
-// EggEntity's PrepareNetCode message dispatcher.
-void h_Egg_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<EggEntity*>(_entity);
-	entity->c_IgnitableComponent.HandlePrepareNetCode();
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
-}
 
 // EggEntity's Die message dispatcher.
 void h_Egg_Die(Entity* _entity, const void* _data) {
@@ -3611,11 +3684,11 @@ void h_Egg_Die(Entity* _entity, const void* _data) {
 	entity->c_SpawnerComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
-// EggEntity's Ignite message dispatcher.
-void h_Egg_Ignite(Entity* _entity, const void* _data) {
+// EggEntity's Heal message dispatcher.
+void h_Egg_Heal(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<EggEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
-	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // EggEntity's Damage message dispatcher.
@@ -3633,6 +3706,14 @@ void h_Egg_CheckSpawnPoint(Entity* _entity, const void* _data) {
 	entity->c_EggComponent.HandleCheckSpawnPoint(std::get<0>(*data), std::get<1>(*data));
 }
 
+// EggEntity's PrepareNetCode message dispatcher.
+void h_Egg_PrepareNetCode(Entity* _entity, const void*) {
+	auto* entity = static_cast<EggEntity*>(_entity);
+	entity->c_IgnitableComponent.HandlePrepareNetCode();
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+}
+
 // EggEntity's Extinguish message dispatcher.
 void h_Egg_Extinguish(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<EggEntity*>(_entity);
@@ -3640,11 +3721,11 @@ void h_Egg_Extinguish(Entity* _entity, const void* _data) {
 	entity->c_IgnitableComponent.HandleExtinguish(std::get<0>(*data));
 }
 
-// EggEntity's Heal message dispatcher.
-void h_Egg_Heal(Entity* _entity, const void* _data) {
+// EggEntity's Ignite message dispatcher.
+void h_Egg_Ignite(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<EggEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
+	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
 }
 
 // EggEntity's FreeAt message dispatcher.
@@ -3728,15 +3809,8 @@ const int HiveEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
-
-// HiveEntity's PrepareNetCode message dispatcher.
-void h_Hive_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<HiveEntity*>(_entity);
-	entity->c_IgnitableComponent.HandlePrepareNetCode();
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
-}
 
 // HiveEntity's Die message dispatcher.
 void h_Hive_Die(Entity* _entity, const void* _data) {
@@ -3746,11 +3820,11 @@ void h_Hive_Die(Entity* _entity, const void* _data) {
 	entity->c_AlienBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
-// HiveEntity's Ignite message dispatcher.
-void h_Hive_Ignite(Entity* _entity, const void* _data) {
+// HiveEntity's Heal message dispatcher.
+void h_Hive_Heal(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<HiveEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
-	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // HiveEntity's Damage message dispatcher.
@@ -3762,6 +3836,14 @@ void h_Hive_Damage(Entity* _entity, const void* _data) {
 	entity->c_HiveComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
+// HiveEntity's PrepareNetCode message dispatcher.
+void h_Hive_PrepareNetCode(Entity* _entity, const void*) {
+	auto* entity = static_cast<HiveEntity*>(_entity);
+	entity->c_IgnitableComponent.HandlePrepareNetCode();
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+}
+
 // HiveEntity's Extinguish message dispatcher.
 void h_Hive_Extinguish(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<HiveEntity*>(_entity);
@@ -3769,11 +3851,11 @@ void h_Hive_Extinguish(Entity* _entity, const void* _data) {
 	entity->c_IgnitableComponent.HandleExtinguish(std::get<0>(*data));
 }
 
-// HiveEntity's Heal message dispatcher.
-void h_Hive_Heal(Entity* _entity, const void* _data) {
+// HiveEntity's Ignite message dispatcher.
+void h_Hive_Ignite(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<HiveEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
+	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
 }
 
 // HiveEntity's FreeAt message dispatcher.
@@ -3856,12 +3938,37 @@ const int LeechEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
 
-// LeechEntity's FinishConstruction message dispatcher.
-void h_Leech_FinishConstruction(Entity* _entity, const void*) {
+// LeechEntity's Die message dispatcher.
+void h_Leech_Die(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<LeechEntity*>(_entity);
-	entity->c_MiningComponent.HandleFinishConstruction();
+	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
+	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_AlienBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_MiningComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+}
+
+// LeechEntity's PowerUp message dispatcher.
+void h_Leech_PowerUp(Entity* _entity, const void*) {
+	auto* entity = static_cast<LeechEntity*>(_entity);
+	entity->c_MiningComponent.HandlePowerUp();
+}
+
+// LeechEntity's Heal message dispatcher.
+void h_Leech_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<LeechEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
+
+// LeechEntity's Damage message dispatcher.
+void h_Leech_Damage(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<LeechEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_HealthComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
+	entity->c_AlienBuildableComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
 // LeechEntity's PrepareNetCode message dispatcher.
@@ -3873,28 +3980,10 @@ void h_Leech_PrepareNetCode(Entity* _entity, const void*) {
 	entity->c_MiningComponent.HandlePrepareNetCode();
 }
 
-// LeechEntity's Die message dispatcher.
-void h_Leech_Die(Entity* _entity, const void* _data) {
+// LeechEntity's FinishConstruction message dispatcher.
+void h_Leech_FinishConstruction(Entity* _entity, const void*) {
 	auto* entity = static_cast<LeechEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
-	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
-	entity->c_AlienBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
-	entity->c_MiningComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
-}
-
-// LeechEntity's Ignite message dispatcher.
-void h_Leech_Ignite(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<LeechEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
-	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
-}
-
-// LeechEntity's Damage message dispatcher.
-void h_Leech_Damage(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<LeechEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_HealthComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
-	entity->c_AlienBuildableComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
+	entity->c_MiningComponent.HandleFinishConstruction();
 }
 
 // LeechEntity's Extinguish message dispatcher.
@@ -3904,11 +3993,17 @@ void h_Leech_Extinguish(Entity* _entity, const void* _data) {
 	entity->c_IgnitableComponent.HandleExtinguish(std::get<0>(*data));
 }
 
-// LeechEntity's Heal message dispatcher.
-void h_Leech_Heal(Entity* _entity, const void* _data) {
+// LeechEntity's Ignite message dispatcher.
+void h_Leech_Ignite(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<LeechEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
+	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
+}
+
+// LeechEntity's PowerDown message dispatcher.
+void h_Leech_PowerDown(Entity* _entity, const void*) {
+	auto* entity = static_cast<LeechEntity*>(_entity);
+	entity->c_MiningComponent.HandlePowerDown();
 }
 
 // LeechEntity's FreeAt message dispatcher.
@@ -3928,8 +4023,8 @@ const MessageHandler LeechEntity::messageHandlers[] = {
 	h_Leech_Damage,
 	h_Leech_Die,
 	h_Leech_FinishConstruction,
-	nullptr,
-	nullptr,
+	h_Leech_PowerUp,
+	h_Leech_PowerDown,
 	nullptr,
 	nullptr,
 	nullptr,
@@ -3992,23 +4087,8 @@ const int OvermindEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
-
-// OvermindEntity's FinishConstruction message dispatcher.
-void h_Overmind_FinishConstruction(Entity* _entity, const void*) {
-	auto* entity = static_cast<OvermindEntity*>(_entity);
-	entity->c_MainBuildableComponent.HandleFinishConstruction();
-	entity->c_OvermindComponent.HandleFinishConstruction();
-}
-
-// OvermindEntity's PrepareNetCode message dispatcher.
-void h_Overmind_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<OvermindEntity*>(_entity);
-	entity->c_IgnitableComponent.HandlePrepareNetCode();
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
-	entity->c_OvermindComponent.HandlePrepareNetCode();
-}
 
 // OvermindEntity's Die message dispatcher.
 void h_Overmind_Die(Entity* _entity, const void* _data) {
@@ -4019,11 +4099,11 @@ void h_Overmind_Die(Entity* _entity, const void* _data) {
 	entity->c_MainBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
-// OvermindEntity's Ignite message dispatcher.
-void h_Overmind_Ignite(Entity* _entity, const void* _data) {
+// OvermindEntity's Heal message dispatcher.
+void h_Overmind_Heal(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<OvermindEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
-	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // OvermindEntity's Damage message dispatcher.
@@ -4035,6 +4115,22 @@ void h_Overmind_Damage(Entity* _entity, const void* _data) {
 	entity->c_MainBuildableComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
+// OvermindEntity's PrepareNetCode message dispatcher.
+void h_Overmind_PrepareNetCode(Entity* _entity, const void*) {
+	auto* entity = static_cast<OvermindEntity*>(_entity);
+	entity->c_IgnitableComponent.HandlePrepareNetCode();
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+	entity->c_OvermindComponent.HandlePrepareNetCode();
+}
+
+// OvermindEntity's FinishConstruction message dispatcher.
+void h_Overmind_FinishConstruction(Entity* _entity, const void*) {
+	auto* entity = static_cast<OvermindEntity*>(_entity);
+	entity->c_MainBuildableComponent.HandleFinishConstruction();
+	entity->c_OvermindComponent.HandleFinishConstruction();
+}
+
 // OvermindEntity's Extinguish message dispatcher.
 void h_Overmind_Extinguish(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<OvermindEntity*>(_entity);
@@ -4042,11 +4138,11 @@ void h_Overmind_Extinguish(Entity* _entity, const void* _data) {
 	entity->c_IgnitableComponent.HandleExtinguish(std::get<0>(*data));
 }
 
-// OvermindEntity's Heal message dispatcher.
-void h_Overmind_Heal(Entity* _entity, const void* _data) {
+// OvermindEntity's Ignite message dispatcher.
+void h_Overmind_Ignite(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<OvermindEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
+	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
 }
 
 // OvermindEntity's FreeAt message dispatcher.
@@ -4130,15 +4226,8 @@ const int SpikerEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
-
-// SpikerEntity's PrepareNetCode message dispatcher.
-void h_Spiker_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<SpikerEntity*>(_entity);
-	entity->c_IgnitableComponent.HandlePrepareNetCode();
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
-}
 
 // SpikerEntity's Die message dispatcher.
 void h_Spiker_Die(Entity* _entity, const void* _data) {
@@ -4148,11 +4237,11 @@ void h_Spiker_Die(Entity* _entity, const void* _data) {
 	entity->c_AlienBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
-// SpikerEntity's Ignite message dispatcher.
-void h_Spiker_Ignite(Entity* _entity, const void* _data) {
+// SpikerEntity's Heal message dispatcher.
+void h_Spiker_Heal(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<SpikerEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
-	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // SpikerEntity's Damage message dispatcher.
@@ -4164,6 +4253,14 @@ void h_Spiker_Damage(Entity* _entity, const void* _data) {
 	entity->c_SpikerComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
+// SpikerEntity's PrepareNetCode message dispatcher.
+void h_Spiker_PrepareNetCode(Entity* _entity, const void*) {
+	auto* entity = static_cast<SpikerEntity*>(_entity);
+	entity->c_IgnitableComponent.HandlePrepareNetCode();
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+}
+
 // SpikerEntity's Extinguish message dispatcher.
 void h_Spiker_Extinguish(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<SpikerEntity*>(_entity);
@@ -4171,11 +4268,11 @@ void h_Spiker_Extinguish(Entity* _entity, const void* _data) {
 	entity->c_IgnitableComponent.HandleExtinguish(std::get<0>(*data));
 }
 
-// SpikerEntity's Heal message dispatcher.
-void h_Spiker_Heal(Entity* _entity, const void* _data) {
+// SpikerEntity's Ignite message dispatcher.
+void h_Spiker_Ignite(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<SpikerEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
+	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
 }
 
 // SpikerEntity's FreeAt message dispatcher.
@@ -4258,15 +4355,8 @@ const int TrapperEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
-
-// TrapperEntity's PrepareNetCode message dispatcher.
-void h_Trapper_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<TrapperEntity*>(_entity);
-	entity->c_IgnitableComponent.HandlePrepareNetCode();
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
-}
 
 // TrapperEntity's Die message dispatcher.
 void h_Trapper_Die(Entity* _entity, const void* _data) {
@@ -4276,11 +4366,11 @@ void h_Trapper_Die(Entity* _entity, const void* _data) {
 	entity->c_AlienBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
-// TrapperEntity's Ignite message dispatcher.
-void h_Trapper_Ignite(Entity* _entity, const void* _data) {
+// TrapperEntity's Heal message dispatcher.
+void h_Trapper_Heal(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<TrapperEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
-	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // TrapperEntity's Damage message dispatcher.
@@ -4291,6 +4381,14 @@ void h_Trapper_Damage(Entity* _entity, const void* _data) {
 	entity->c_AlienBuildableComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
+// TrapperEntity's PrepareNetCode message dispatcher.
+void h_Trapper_PrepareNetCode(Entity* _entity, const void*) {
+	auto* entity = static_cast<TrapperEntity*>(_entity);
+	entity->c_IgnitableComponent.HandlePrepareNetCode();
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+}
+
 // TrapperEntity's Extinguish message dispatcher.
 void h_Trapper_Extinguish(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<TrapperEntity*>(_entity);
@@ -4298,11 +4396,11 @@ void h_Trapper_Extinguish(Entity* _entity, const void* _data) {
 	entity->c_IgnitableComponent.HandleExtinguish(std::get<0>(*data));
 }
 
-// TrapperEntity's Heal message dispatcher.
-void h_Trapper_Heal(Entity* _entity, const void* _data) {
+// TrapperEntity's Ignite message dispatcher.
+void h_Trapper_Ignite(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<TrapperEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
+	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
 }
 
 // TrapperEntity's FreeAt message dispatcher.
@@ -4385,15 +4483,8 @@ const int AlienPassiveEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
-
-// AlienPassiveEntity's PrepareNetCode message dispatcher.
-void h_AlienPassive_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<AlienPassiveEntity*>(_entity);
-	entity->c_IgnitableComponent.HandlePrepareNetCode();
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
-}
 
 // AlienPassiveEntity's Die message dispatcher.
 void h_AlienPassive_Die(Entity* _entity, const void* _data) {
@@ -4403,11 +4494,11 @@ void h_AlienPassive_Die(Entity* _entity, const void* _data) {
 	entity->c_AlienBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
-// AlienPassiveEntity's Ignite message dispatcher.
-void h_AlienPassive_Ignite(Entity* _entity, const void* _data) {
+// AlienPassiveEntity's Heal message dispatcher.
+void h_AlienPassive_Heal(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<AlienPassiveEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
-	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // AlienPassiveEntity's Damage message dispatcher.
@@ -4418,6 +4509,14 @@ void h_AlienPassive_Damage(Entity* _entity, const void* _data) {
 	entity->c_AlienBuildableComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
+// AlienPassiveEntity's PrepareNetCode message dispatcher.
+void h_AlienPassive_PrepareNetCode(Entity* _entity, const void*) {
+	auto* entity = static_cast<AlienPassiveEntity*>(_entity);
+	entity->c_IgnitableComponent.HandlePrepareNetCode();
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+}
+
 // AlienPassiveEntity's Extinguish message dispatcher.
 void h_AlienPassive_Extinguish(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<AlienPassiveEntity*>(_entity);
@@ -4425,11 +4524,11 @@ void h_AlienPassive_Extinguish(Entity* _entity, const void* _data) {
 	entity->c_IgnitableComponent.HandleExtinguish(std::get<0>(*data));
 }
 
-// AlienPassiveEntity's Heal message dispatcher.
-void h_AlienPassive_Heal(Entity* _entity, const void* _data) {
+// AlienPassiveEntity's Ignite message dispatcher.
+void h_AlienPassive_Ignite(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<AlienPassiveEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
+	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
 }
 
 // AlienPassiveEntity's FreeAt message dispatcher.
@@ -4512,20 +4611,15 @@ const int ArmouryEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
 
-// ArmouryEntity's Damage message dispatcher.
-void h_Armoury_Damage(Entity* _entity, const void* _data) {
+// ArmouryEntity's Die message dispatcher.
+void h_Armoury_Die(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<ArmouryEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_HealthComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
-}
-
-// ArmouryEntity's PrepareNetCode message dispatcher.
-void h_Armoury_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<ArmouryEntity*>(_entity);
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
+	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
+	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_HumanBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
 // ArmouryEntity's Heal message dispatcher.
@@ -4535,6 +4629,13 @@ void h_Armoury_Heal(Entity* _entity, const void* _data) {
 	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
+// ArmouryEntity's Damage message dispatcher.
+void h_Armoury_Damage(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<ArmouryEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_HealthComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
+}
+
 // ArmouryEntity's FreeAt message dispatcher.
 void h_Armoury_FreeAt(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<ArmouryEntity*>(_entity);
@@ -4542,12 +4643,11 @@ void h_Armoury_FreeAt(Entity* _entity, const void* _data) {
 	entity->c_DeferredFreeingComponent.HandleFreeAt(std::get<0>(*data));
 }
 
-// ArmouryEntity's Die message dispatcher.
-void h_Armoury_Die(Entity* _entity, const void* _data) {
+// ArmouryEntity's PrepareNetCode message dispatcher.
+void h_Armoury_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<ArmouryEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
-	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
-	entity->c_HumanBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
 }
 
 // ArmouryEntity's message dispatcher vtable.
@@ -4622,12 +4722,29 @@ const int DrillEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
 
-// DrillEntity's FinishConstruction message dispatcher.
-void h_Drill_FinishConstruction(Entity* _entity, const void*) {
+// DrillEntity's Die message dispatcher.
+void h_Drill_Die(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<DrillEntity*>(_entity);
-	entity->c_MiningComponent.HandleFinishConstruction();
+	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
+	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_HumanBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_MiningComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+}
+
+// DrillEntity's PowerUp message dispatcher.
+void h_Drill_PowerUp(Entity* _entity, const void*) {
+	auto* entity = static_cast<DrillEntity*>(_entity);
+	entity->c_MiningComponent.HandlePowerUp();
+}
+
+// DrillEntity's Heal message dispatcher.
+void h_Drill_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<DrillEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // DrillEntity's Damage message dispatcher.
@@ -4645,11 +4762,16 @@ void h_Drill_PrepareNetCode(Entity* _entity, const void*) {
 	entity->c_MiningComponent.HandlePrepareNetCode();
 }
 
-// DrillEntity's Heal message dispatcher.
-void h_Drill_Heal(Entity* _entity, const void* _data) {
+// DrillEntity's FinishConstruction message dispatcher.
+void h_Drill_FinishConstruction(Entity* _entity, const void*) {
 	auto* entity = static_cast<DrillEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+	entity->c_MiningComponent.HandleFinishConstruction();
+}
+
+// DrillEntity's PowerDown message dispatcher.
+void h_Drill_PowerDown(Entity* _entity, const void*) {
+	auto* entity = static_cast<DrillEntity*>(_entity);
+	entity->c_MiningComponent.HandlePowerDown();
 }
 
 // DrillEntity's FreeAt message dispatcher.
@@ -4657,15 +4779,6 @@ void h_Drill_FreeAt(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<DrillEntity*>(_entity);
 	const auto* data = static_cast<const std::tuple<int>*>(_data);
 	entity->c_DeferredFreeingComponent.HandleFreeAt(std::get<0>(*data));
-}
-
-// DrillEntity's Die message dispatcher.
-void h_Drill_Die(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<DrillEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
-	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
-	entity->c_HumanBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
-	entity->c_MiningComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
 // DrillEntity's message dispatcher vtable.
@@ -4678,8 +4791,8 @@ const MessageHandler DrillEntity::messageHandlers[] = {
 	h_Drill_Damage,
 	h_Drill_Die,
 	h_Drill_FinishConstruction,
-	nullptr,
-	nullptr,
+	h_Drill_PowerUp,
+	h_Drill_PowerDown,
 	nullptr,
 	nullptr,
 	nullptr,
@@ -4741,20 +4854,16 @@ const int MedipadEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
 
-// MedipadEntity's Damage message dispatcher.
-void h_Medipad_Damage(Entity* _entity, const void* _data) {
+// MedipadEntity's Die message dispatcher.
+void h_Medipad_Die(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<MedipadEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_HealthComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
-}
-
-// MedipadEntity's PrepareNetCode message dispatcher.
-void h_Medipad_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<MedipadEntity*>(_entity);
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
+	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
+	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_HumanBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_MedipadComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
 // MedipadEntity's Heal message dispatcher.
@@ -4764,6 +4873,13 @@ void h_Medipad_Heal(Entity* _entity, const void* _data) {
 	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
+// MedipadEntity's Damage message dispatcher.
+void h_Medipad_Damage(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<MedipadEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_HealthComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
+}
+
 // MedipadEntity's FreeAt message dispatcher.
 void h_Medipad_FreeAt(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<MedipadEntity*>(_entity);
@@ -4771,13 +4887,11 @@ void h_Medipad_FreeAt(Entity* _entity, const void* _data) {
 	entity->c_DeferredFreeingComponent.HandleFreeAt(std::get<0>(*data));
 }
 
-// MedipadEntity's Die message dispatcher.
-void h_Medipad_Die(Entity* _entity, const void* _data) {
+// MedipadEntity's PrepareNetCode message dispatcher.
+void h_Medipad_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<MedipadEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
-	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
-	entity->c_HumanBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
-	entity->c_MedipadComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
 }
 
 // MedipadEntity's message dispatcher vtable.
@@ -4852,16 +4966,8 @@ const int MGTurretEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
-
-// MGTurretEntity's PrepareNetCode message dispatcher.
-void h_MGTurret_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<MGTurretEntity*>(_entity);
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
-	entity->c_TurretComponent.HandlePrepareNetCode();
-	entity->c_MGTurretComponent.HandlePrepareNetCode();
-}
 
 // MGTurretEntity's Die message dispatcher.
 void h_MGTurret_Die(Entity* _entity, const void* _data) {
@@ -4878,6 +4984,13 @@ void h_MGTurret_PowerUp(Entity* _entity, const void*) {
 	entity->c_MGTurretComponent.HandlePowerUp();
 }
 
+// MGTurretEntity's Heal message dispatcher.
+void h_MGTurret_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<MGTurretEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
+
 // MGTurretEntity's Damage message dispatcher.
 void h_MGTurret_Damage(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<MGTurretEntity*>(_entity);
@@ -4885,17 +4998,19 @@ void h_MGTurret_Damage(Entity* _entity, const void* _data) {
 	entity->c_HealthComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
+// MGTurretEntity's PrepareNetCode message dispatcher.
+void h_MGTurret_PrepareNetCode(Entity* _entity, const void*) {
+	auto* entity = static_cast<MGTurretEntity*>(_entity);
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+	entity->c_TurretComponent.HandlePrepareNetCode();
+	entity->c_MGTurretComponent.HandlePrepareNetCode();
+}
+
 // MGTurretEntity's PowerDown message dispatcher.
 void h_MGTurret_PowerDown(Entity* _entity, const void*) {
 	auto* entity = static_cast<MGTurretEntity*>(_entity);
 	entity->c_MGTurretComponent.HandlePowerDown();
-}
-
-// MGTurretEntity's Heal message dispatcher.
-void h_MGTurret_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<MGTurretEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // MGTurretEntity's FreeAt message dispatcher.
@@ -4978,12 +5093,23 @@ const int ReactorEntity::componentOffsets[] = {
 	myoffsetof(ReactorEntity, c_ReactorComponent),
 	0,
 	0,
+	0,
 };
 
-// ReactorEntity's FinishConstruction message dispatcher.
-void h_Reactor_FinishConstruction(Entity* _entity, const void*) {
+// ReactorEntity's Die message dispatcher.
+void h_Reactor_Die(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<ReactorEntity*>(_entity);
-	entity->c_MainBuildableComponent.HandleFinishConstruction();
+	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
+	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_HumanBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_MainBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+}
+
+// ReactorEntity's Heal message dispatcher.
+void h_Reactor_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<ReactorEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // ReactorEntity's Damage message dispatcher.
@@ -4994,20 +5120,6 @@ void h_Reactor_Damage(Entity* _entity, const void* _data) {
 	entity->c_MainBuildableComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
-// ReactorEntity's PrepareNetCode message dispatcher.
-void h_Reactor_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<ReactorEntity*>(_entity);
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
-}
-
-// ReactorEntity's Heal message dispatcher.
-void h_Reactor_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<ReactorEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
-}
-
 // ReactorEntity's FreeAt message dispatcher.
 void h_Reactor_FreeAt(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<ReactorEntity*>(_entity);
@@ -5015,13 +5127,17 @@ void h_Reactor_FreeAt(Entity* _entity, const void* _data) {
 	entity->c_DeferredFreeingComponent.HandleFreeAt(std::get<0>(*data));
 }
 
-// ReactorEntity's Die message dispatcher.
-void h_Reactor_Die(Entity* _entity, const void* _data) {
+// ReactorEntity's PrepareNetCode message dispatcher.
+void h_Reactor_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<ReactorEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
-	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
-	entity->c_HumanBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
-	entity->c_MainBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+}
+
+// ReactorEntity's FinishConstruction message dispatcher.
+void h_Reactor_FinishConstruction(Entity* _entity, const void*) {
+	auto* entity = static_cast<ReactorEntity*>(_entity);
+	entity->c_MainBuildableComponent.HandleFinishConstruction();
 }
 
 // ReactorEntity's message dispatcher vtable.
@@ -5052,6 +5168,117 @@ ReactorEntity::ReactorEntity(Params params)
 	, c_HumanBuildableComponent(*this, c_BuildableComponent, c_TeamComponent)
 	, c_MainBuildableComponent(*this, c_BuildableComponent)
 	, c_ReactorComponent(*this, c_HumanBuildableComponent, c_MainBuildableComponent)
+{}
+
+// RepeaterEntity
+// ---------
+
+// RepeaterEntity's component offset vtable.
+const int RepeaterEntity::componentOffsets[] = {
+	myoffsetof(RepeaterEntity, c_DeferredFreeingComponent),
+	myoffsetof(RepeaterEntity, c_ThinkingComponent),
+	myoffsetof(RepeaterEntity, c_TeamComponent),
+	0,
+	0,
+	0,
+	0,
+	myoffsetof(RepeaterEntity, c_HealthComponent),
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	myoffsetof(RepeaterEntity, c_BuildableComponent),
+	0,
+	myoffsetof(RepeaterEntity, c_HumanBuildableComponent),
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	myoffsetof(RepeaterEntity, c_RepeaterComponent),
+	0,
+	0,
+};
+
+// RepeaterEntity's Die message dispatcher.
+void h_Repeater_Die(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<RepeaterEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
+	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_HumanBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+}
+
+// RepeaterEntity's Heal message dispatcher.
+void h_Repeater_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<RepeaterEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
+
+// RepeaterEntity's Damage message dispatcher.
+void h_Repeater_Damage(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<RepeaterEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_HealthComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
+}
+
+// RepeaterEntity's FreeAt message dispatcher.
+void h_Repeater_FreeAt(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<RepeaterEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<int>*>(_data);
+	entity->c_DeferredFreeingComponent.HandleFreeAt(std::get<0>(*data));
+}
+
+// RepeaterEntity's PrepareNetCode message dispatcher.
+void h_Repeater_PrepareNetCode(Entity* _entity, const void*) {
+	auto* entity = static_cast<RepeaterEntity*>(_entity);
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+}
+
+// RepeaterEntity's message dispatcher vtable.
+const MessageHandler RepeaterEntity::messageHandlers[] = {
+	h_Repeater_PrepareNetCode,
+	h_Repeater_FreeAt,
+	nullptr,
+	nullptr,
+	h_Repeater_Heal,
+	h_Repeater_Damage,
+	h_Repeater_Die,
+	nullptr,
+	nullptr,
+	nullptr,
+	nullptr,
+	nullptr,
+	nullptr,
+};
+
+// RepeaterEntity's constructor.
+RepeaterEntity::RepeaterEntity(Params params)
+	: Entity(messageHandlers, componentOffsets, params.oldEnt)
+	, c_DeferredFreeingComponent(*this)
+	, c_ThinkingComponent(*this, c_DeferredFreeingComponent)
+	, c_TeamComponent(*this, TEAM_HUMANS)
+	, c_HealthComponent(*this, params.Health_maxHealth)
+	, c_BuildableComponent(*this, c_HealthComponent, c_ThinkingComponent, c_TeamComponent)
+	, c_HumanBuildableComponent(*this, c_BuildableComponent, c_TeamComponent)
+	, c_RepeaterComponent(*this, c_HumanBuildableComponent)
 {}
 
 // RocketpodEntity
@@ -5095,18 +5322,10 @@ const int RocketpodEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 	myoffsetof(RocketpodEntity, c_RocketpodComponent),
 	0,
 };
-
-// RocketpodEntity's PrepareNetCode message dispatcher.
-void h_Rocketpod_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<RocketpodEntity*>(_entity);
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
-	entity->c_TurretComponent.HandlePrepareNetCode();
-	entity->c_RocketpodComponent.HandlePrepareNetCode();
-}
 
 // RocketpodEntity's Die message dispatcher.
 void h_Rocketpod_Die(Entity* _entity, const void* _data) {
@@ -5123,6 +5342,13 @@ void h_Rocketpod_PowerUp(Entity* _entity, const void*) {
 	entity->c_RocketpodComponent.HandlePowerUp();
 }
 
+// RocketpodEntity's Heal message dispatcher.
+void h_Rocketpod_Heal(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<RocketpodEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
+	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
+}
+
 // RocketpodEntity's Damage message dispatcher.
 void h_Rocketpod_Damage(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<RocketpodEntity*>(_entity);
@@ -5130,17 +5356,19 @@ void h_Rocketpod_Damage(Entity* _entity, const void* _data) {
 	entity->c_HealthComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
 }
 
+// RocketpodEntity's PrepareNetCode message dispatcher.
+void h_Rocketpod_PrepareNetCode(Entity* _entity, const void*) {
+	auto* entity = static_cast<RocketpodEntity*>(_entity);
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+	entity->c_TurretComponent.HandlePrepareNetCode();
+	entity->c_RocketpodComponent.HandlePrepareNetCode();
+}
+
 // RocketpodEntity's PowerDown message dispatcher.
 void h_Rocketpod_PowerDown(Entity* _entity, const void*) {
 	auto* entity = static_cast<RocketpodEntity*>(_entity);
 	entity->c_RocketpodComponent.HandlePowerDown();
-}
-
-// RocketpodEntity's Heal message dispatcher.
-void h_Rocketpod_Heal(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<RocketpodEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*>*>(_data);
-	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
 // RocketpodEntity's FreeAt message dispatcher.
@@ -5222,28 +5450,17 @@ const int TelenodeEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 	myoffsetof(TelenodeEntity, c_TelenodeComponent),
 };
 
-// TelenodeEntity's Damage message dispatcher.
-void h_Telenode_Damage(Entity* _entity, const void* _data) {
+// TelenodeEntity's Die message dispatcher.
+void h_Telenode_Die(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<TelenodeEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<float, gentity_t*, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
-	entity->c_HealthComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
-}
-
-// TelenodeEntity's CheckSpawnPoint message dispatcher.
-void h_Telenode_CheckSpawnPoint(Entity* _entity, const void* _data) {
-	auto* entity = static_cast<TelenodeEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<Entity*&, glm::vec3&>*>(_data);
-	entity->c_TelenodeComponent.HandleCheckSpawnPoint(std::get<0>(*data), std::get<1>(*data));
-}
-
-// TelenodeEntity's PrepareNetCode message dispatcher.
-void h_Telenode_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<TelenodeEntity*>(_entity);
-	entity->c_HealthComponent.HandlePrepareNetCode();
-	entity->c_BuildableComponent.HandlePrepareNetCode();
+	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
+	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_HumanBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_SpawnerComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
 }
 
 // TelenodeEntity's Heal message dispatcher.
@@ -5253,6 +5470,13 @@ void h_Telenode_Heal(Entity* _entity, const void* _data) {
 	entity->c_HealthComponent.HandleHeal(std::get<0>(*data), std::get<1>(*data));
 }
 
+// TelenodeEntity's Damage message dispatcher.
+void h_Telenode_Damage(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<TelenodeEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<float, gentity_t*, Util::optional<glm::vec3>, Util::optional<glm::vec3>, int, meansOfDeath_t>*>(_data);
+	entity->c_HealthComponent.HandleDamage(std::get<0>(*data), std::get<1>(*data), std::get<2>(*data), std::get<3>(*data), std::get<4>(*data), std::get<5>(*data));
+}
+
 // TelenodeEntity's FreeAt message dispatcher.
 void h_Telenode_FreeAt(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<TelenodeEntity*>(_entity);
@@ -5260,13 +5484,18 @@ void h_Telenode_FreeAt(Entity* _entity, const void* _data) {
 	entity->c_DeferredFreeingComponent.HandleFreeAt(std::get<0>(*data));
 }
 
-// TelenodeEntity's Die message dispatcher.
-void h_Telenode_Die(Entity* _entity, const void* _data) {
+// TelenodeEntity's PrepareNetCode message dispatcher.
+void h_Telenode_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<TelenodeEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*, meansOfDeath_t>*>(_data);
-	entity->c_BuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
-	entity->c_HumanBuildableComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
-	entity->c_SpawnerComponent.HandleDie(std::get<0>(*data), std::get<1>(*data));
+	entity->c_HealthComponent.HandlePrepareNetCode();
+	entity->c_BuildableComponent.HandlePrepareNetCode();
+}
+
+// TelenodeEntity's CheckSpawnPoint message dispatcher.
+void h_Telenode_CheckSpawnPoint(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<TelenodeEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<Entity*&, glm::vec3&>*>(_data);
+	entity->c_TelenodeComponent.HandleCheckSpawnPoint(std::get<0>(*data), std::get<1>(*data));
 }
 
 // TelenodeEntity's message dispatcher vtable.
@@ -5342,19 +5571,21 @@ const int FireEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
-
-// FireEntity's PrepareNetCode message dispatcher.
-void h_Fire_PrepareNetCode(Entity* _entity, const void*) {
-	auto* entity = static_cast<FireEntity*>(_entity);
-	entity->c_IgnitableComponent.HandlePrepareNetCode();
-}
 
 // FireEntity's Extinguish message dispatcher.
 void h_Fire_Extinguish(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<FireEntity*>(_entity);
 	const auto* data = static_cast<const std::tuple<int>*>(_data);
 	entity->c_IgnitableComponent.HandleExtinguish(std::get<0>(*data));
+}
+
+// FireEntity's Ignite message dispatcher.
+void h_Fire_Ignite(Entity* _entity, const void* _data) {
+	auto* entity = static_cast<FireEntity*>(_entity);
+	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
+	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
 }
 
 // FireEntity's FreeAt message dispatcher.
@@ -5364,11 +5595,10 @@ void h_Fire_FreeAt(Entity* _entity, const void* _data) {
 	entity->c_DeferredFreeingComponent.HandleFreeAt(std::get<0>(*data));
 }
 
-// FireEntity's Ignite message dispatcher.
-void h_Fire_Ignite(Entity* _entity, const void* _data) {
+// FireEntity's PrepareNetCode message dispatcher.
+void h_Fire_PrepareNetCode(Entity* _entity, const void*) {
 	auto* entity = static_cast<FireEntity*>(_entity);
-	const auto* data = static_cast<const std::tuple<gentity_t*>*>(_data);
-	entity->c_IgnitableComponent.HandleIgnite(std::get<0>(*data));
+	entity->c_IgnitableComponent.HandlePrepareNetCode();
 }
 
 // FireEntity's message dispatcher vtable.
@@ -5406,6 +5636,7 @@ const int DumbMissileEntity::componentOffsets[] = {
 	0,
 	0,
 	myoffsetof(DumbMissileEntity, c_MissileComponent),
+	0,
 	0,
 	0,
 	0,
@@ -5516,19 +5747,20 @@ const int HiveMissileEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
+
+// HiveMissileEntity's MissileSteer message dispatcher.
+void h_HiveMissile_MissileSteer(Entity* _entity, const void*) {
+	auto* entity = static_cast<HiveMissileEntity*>(_entity);
+	entity->c_HiveMissileComponent.HandleMissileSteer();
+}
 
 // HiveMissileEntity's FreeAt message dispatcher.
 void h_HiveMissile_FreeAt(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<HiveMissileEntity*>(_entity);
 	const auto* data = static_cast<const std::tuple<int>*>(_data);
 	entity->c_DeferredFreeingComponent.HandleFreeAt(std::get<0>(*data));
-}
-
-// HiveMissileEntity's MissileSteer message dispatcher.
-void h_HiveMissile_MissileSteer(Entity* _entity, const void*) {
-	auto* entity = static_cast<HiveMissileEntity*>(_entity);
-	entity->c_HiveMissileComponent.HandleMissileSteer();
 }
 
 // HiveMissileEntity's message dispatcher vtable.
@@ -5600,19 +5832,20 @@ const int RocketMissileEntity::componentOffsets[] = {
 	0,
 	0,
 	0,
+	0,
 };
+
+// RocketMissileEntity's MissileSteer message dispatcher.
+void h_RocketMissile_MissileSteer(Entity* _entity, const void*) {
+	auto* entity = static_cast<RocketMissileEntity*>(_entity);
+	entity->c_RocketMissileComponent.HandleMissileSteer();
+}
 
 // RocketMissileEntity's FreeAt message dispatcher.
 void h_RocketMissile_FreeAt(Entity* _entity, const void* _data) {
 	auto* entity = static_cast<RocketMissileEntity*>(_entity);
 	const auto* data = static_cast<const std::tuple<int>*>(_data);
 	entity->c_DeferredFreeingComponent.HandleFreeAt(std::get<0>(*data));
-}
-
-// RocketMissileEntity's MissileSteer message dispatcher.
-void h_RocketMissile_MissileSteer(Entity* _entity, const void*) {
-	auto* entity = static_cast<RocketMissileEntity*>(_entity);
-	entity->c_RocketMissileComponent.HandleMissileSteer();
 }
 
 // RocketMissileEntity's message dispatcher vtable.

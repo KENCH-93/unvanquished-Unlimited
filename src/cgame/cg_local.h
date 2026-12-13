@@ -1911,7 +1911,7 @@ extern Cvar::Cvar<float> cg_rangeMarkerLineThickness;
 extern Cvar::Cvar<bool> cg_rangeMarkerForBlueprint;
 extern Cvar::Modified<Cvar::Cvar<std::string>> cg_rangeMarkerBuildableTypes;
 extern Cvar::Cvar<bool> cg_rangeMarkerWhenSpectating;
-extern int cg_buildableRangeMarkerMask;
+extern uint64_t cg_buildableRangeMarkerMask;
 extern Cvar::Range<Cvar::Cvar<float>> cg_binaryShaderScreenScale;
 
 extern Cvar::Cvar<float> cg_painBlendUpRate;
@@ -2040,6 +2040,11 @@ void        CG_PlayerDisconnect( vec3_t org );
 centity_t   *CG_GetPlayerLocation();
 
 void        CG_InitClasses();
+
+// cg_buildzone.cpp
+void     CG_BuildZone_Register();
+void     CG_BuildZone_NotePreview( buildable_t buildable, const vec3_t origin );
+void     CG_AddBuildZones();
 
 // cg_buildable.cpp
 void     CG_GhostBuildable( int buildableInfo );

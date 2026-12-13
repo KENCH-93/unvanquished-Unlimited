@@ -39,6 +39,7 @@
 #include "../components/MedipadComponent.h"
 #include "../components/MGTurretComponent.h"
 #include "../components/ReactorComponent.h"
+#include "../components/RepeaterComponent.h"
 #include "../components/RocketpodComponent.h"
 #include "../components/TelenodeComponent.h"
 

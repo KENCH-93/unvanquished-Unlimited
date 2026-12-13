@@ -112,6 +112,7 @@ set(CGAMELIST
     ${GAMELOGIC_DIR}/cgame/cg_attachment.cpp
     ${GAMELOGIC_DIR}/cgame/cg_beacon.cpp
     ${GAMELOGIC_DIR}/cgame/cg_buildable.cpp
+    ${GAMELOGIC_DIR}/cgame/cg_buildzone.cpp
     ${GAMELOGIC_DIR}/cgame/cg_consolecmds.cpp
     ${GAMELOGIC_DIR}/cgame/cg_draw.cpp
     ${GAMELOGIC_DIR}/cgame/cg_drawtools.cpp
@@ -323,6 +324,8 @@ set(SGAMELIST
     ${GAMELOGIC_DIR}/sgame/components/OvermindComponent.h
     ${GAMELOGIC_DIR}/sgame/components/ReactorComponent.cpp
     ${GAMELOGIC_DIR}/sgame/components/ReactorComponent.h
+    ${GAMELOGIC_DIR}/sgame/components/RepeaterComponent.cpp
+    ${GAMELOGIC_DIR}/sgame/components/RepeaterComponent.h
     ${GAMELOGIC_DIR}/sgame/components/RocketMissileComponent.cpp
     ${GAMELOGIC_DIR}/sgame/components/RocketMissileComponent.h
     ${GAMELOGIC_DIR}/sgame/components/RocketpodComponent.cpp

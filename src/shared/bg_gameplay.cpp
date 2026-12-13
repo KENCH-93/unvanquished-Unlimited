@@ -269,6 +269,8 @@ const int   DEFAULT_FREEKILL_PERIOD = 120;
 
 // resources
 const float RGS_RANGE = 1000.0f;
+const float REACTOR_BUILD_RANGE = 1500.0f;
+const float REPEATER_BUILD_RANGE = 750.0f;
 const int   DEFAULT_BP_INITIAL_BUDGET = 100;
 const int   DEFAULT_BP_BUDGET_PER_MINER = 100;
 const int   DEFAULT_BP_RECOVERY_INITIAL_RATE = 4;

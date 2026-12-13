@@ -84,8 +84,7 @@ static const buildableName_t bg_buildableNameList[] =
 	{ BA_A_SPRINGBOARD, "springboard_alien", "team_alien_springboard_alien" },
 	{ BA_A_SPIKE_TRAP,  "spike_trap",        "team_alien_spike_trap"        },
 
-	// Add repeater here for Tremulous compatibility. You cannot actually build it.
-	{ BA_H_DRILL,     "repeater",  "team_human_repeater"  },
+	{ BA_H_REPEATER,    "repeater",          "team_human_repeater"          },
 };
 
 static const size_t bg_numBuildables = ARRAY_LEN( bg_buildableNameList );
@@ -168,12 +167,6 @@ static void BG_InitBuildableAttributes()
 		ba->bounce = 0.0f;
 		ba->minNormal = 0.0f;
 
-		// HACK: Do not parse the repeater. It's there just for Tremulous compatibility.
-		// Since it's not a real building in Unv, skip loading its files.
-		if ( !Q_strnicmp(bh->name, "repeater", sizeof(bh->name) ) )
-		{
-			continue;
-		}
 		BG_ParseBuildableAttributeFile( va( "configs/buildables/%s.attr.cfg", ba->name ), ba );
 	}
 }
@@ -2277,16 +2270,7 @@ BoundedVector<buildable_t, BA_NUM_BUILDABLES>
 		}
 		else
 		{
-			// tremulous' repeater was replaced by drill
-			if ( !strcmp( "repeater", *i ) )
-			{
-				results.append( BA_H_DRILL );
-				Log::Warn( "Deprecated %s was replaced by a drill", *i );
-			}
-			else
-			{
-				Log::Warn( "unknown buildable %s", *i );
-			}
+			Log::Warn( "unknown buildable %s", *i );
 		}
 	}
 
