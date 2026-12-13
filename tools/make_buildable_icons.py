@@ -437,9 +437,32 @@ def spike_trap():
     i.save("spike_trap")
 
 
+def repeater():
+    i = Icon()
+    # octagonal base with buttresses
+    i.poly([(26, 134), (124, 134), (134, 124), (134, 112), (16, 112), (16, 124)])
+    i.poly([(30, 112), (42, 94), (54, 112)])
+    i.poly([(96, 112), (108, 94), (120, 112)])
+    # column + collar
+    i.rect([64, 62, 86, 114])
+    i.rect([58, 100, 92, 108], lum=220, r=2)
+    # flared head
+    i.poly([(54, 42), (96, 42), (86, 64), (64, 64)])
+    i.rect([50, 34, 100, 44], r=3, lum=225)
+    i.cut_line([(60, 54), (90, 54)], 2)
+    # mast + tip
+    i.rect([72, 14, 78, 36])
+    i.ellipse([69, 8, 81, 20])
+    # signal arcs
+    for r in (22, 36):
+        i.line(arc_pts(75, 34, r, r * 0.9, 195, 245, 12), 3)
+        i.line(arc_pts(75, 34, r, r * 0.9, 295, 345, 12), 3)
+    i.save("repeater")
+
+
 ICONS = [crate, container, pillar, plank, brickh, flagh, tesla, springboard,
          bamboo, bricka, bush, flower, grass, rock, tree, flaga, bridge,
-         springboard_alien, spike_trap]
+         springboard_alien, spike_trap, repeater]
 
 if __name__ == "__main__":
     print(f"Writing icons to {OUT}")

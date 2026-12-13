@@ -67,6 +67,9 @@
 				<br />
 				<translate emoticons>When you are using more BP (Build Point) than the mining structures ([leech] Leech, [drill] Drill) are capable of providing (current BPs + BPs you will recover over time), buildables will power down until the other buildables have enough energy to remain operational.</translate>
 				<translate emoticons>Spawn structures ([egg] eggs and [telenode] telenodes), mining structures (leech and drill) and unique structures ([overmind] overmind and [reactor] reactor) are NOT affected by the lack of BPs.</translate>
+					<br />
+					<br />
+					<translate emoticons>Humans can only build inside a build zone: within range of the active [reactor] reactor, or of an active [repeater] repeater. The repeater can be built anywhere (as long as a reactor is active), costs no build points and extends the build zone around itself. Drills must also be built inside a build zone, and are powered off (and stop mining) if their zone disappears. Hold the construction kit to see the build zone boundary.</translate>
 			</panel>
 			<tab>
 				<img class="emoticon" style="margin-right:0.2em;" src="/emoticons/leech" />

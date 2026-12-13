@@ -56,17 +56,24 @@ BUILDABLES = [
     "bamboo", "bricka", "brickh", "bridge", "bush", "container", "crate",
     "flaga", "flagh", "flower", "grass", "pillar", "plank", "rock", "tree",
     "spike_trap", "springboard", "springboard_alien", "tesla",
+    "repeater",
 ]
 
 NEW_DATA_FILES = [
     # configs
     *[f"configs/buildables/{b}.attr.cfg" for b in BUILDABLES],
     *[f"configs/buildables/{b}.model.cfg" for b in BUILDABLES],
+    # drill: base buildable, description overridden (mines only, must be built in a zone)
+    "configs/buildables/drill.attr.cfg",
+    # help page: human build zones (reactor / repeater)
+    "ui/help_gameplay.rml",
     # icons — white silhouettes in the base game style (tools/make_buildable_icons.py)
     *[f"icons/iconb_{b}.png" for b in BUILDABLES],
     # shaders
     "scripts/buildables.shader",
     "scripts/crate.shader",
+    "scripts/buildzone.shader",
+    "gfx/buildzone/edge.png",
     "scripts/shaderlist.txt",
     # UI — circlemenu layout fix (dynamic radius for many buildables)
     "ui/lua/util.lua",

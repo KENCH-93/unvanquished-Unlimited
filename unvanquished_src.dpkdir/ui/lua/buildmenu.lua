@@ -46,7 +46,7 @@ local BM_TEAMS = {
 		doc    = "human_build",
 		source = "humanBuildList",
 		categories = {
-			{ label = "Base",         items = { "reactor", "telenode", "drill", "arm", "medistat" } },
+			{ label = "Base",         items = { "reactor", "repeater", "telenode", "drill", "arm", "medistat" } },
 			{ label = "Defense",      items = { "mgturret", "rocketpod", "tesla" } },
 			{ label = "Construction", items = { "crate", "container", "pillar", "plank", "brickh", "flagh", "springboard" } },
 		},
