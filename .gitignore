@@ -10,3 +10,6 @@ build/
 *.lib
 *.exp
 *.exe
+
+# Local notes for Claude Code (kept out of the repository)
+CLAUDE.md
