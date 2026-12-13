@@ -453,6 +453,7 @@ enum statIndex_t
 #define SS2_JETPACK_WARM    BIT(1)  // whether we can start a thrust
 #define SS2_JETPACK_ACTIVE  BIT(2)  // whether we are thrusting
 #define SS2_LEVEL1SLOW      BIT(3)  // hit and slowed by a Mantis attack
+#define SS2_TESLASLOW       BIT(4)  // aliens: zapped and slowed by a Tesla generator
 
 // has to fit into 16 bits
 #define SB_BUILDABLE_MASK        0x00FF

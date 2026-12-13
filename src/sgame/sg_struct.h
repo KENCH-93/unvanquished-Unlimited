@@ -470,6 +470,7 @@ struct gclient_t
 	int        nextCrushTime;
 
 	int        lastLevel1SlowTime;
+	int        lastTeslaSlowTime;
 
 	// gives the entityNum
 	int num() const {

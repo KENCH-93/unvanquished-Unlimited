@@ -152,6 +152,9 @@ extern const int   ROCKETPOD_ATTACK_PERIOD;
 
 extern const float ROCKET_TURN_ANGLE;
 
+extern const int   TESLA_SLOW_TIME; // how long an alien stays slowed after a Tesla zap
+extern const float TESLA_SLOW_MOD;  // speed multiplier while slowed
+
 /*
  * HUMAN misc
  */

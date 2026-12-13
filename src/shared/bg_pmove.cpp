@@ -579,6 +579,12 @@ static float PM_CmdScale( usercmd_t *cmd, bool zFlight )
 		modifier *= ABUILDER_BLOB_SPEED_MOD;
 	}
 
+	// Slow down when zapped by a Tesla generator
+	if ( pm->ps->stats[ STAT_STATE2 ] & SS2_TESLASLOW )
+	{
+		modifier *= TESLA_SLOW_MOD;
+	}
+
 	// Stand still when grabbed
 	if ( pm->ps->pm_type == PM_GRABBED )
 	{

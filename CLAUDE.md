@@ -46,7 +46,7 @@ Produces `build/{cgame,sgame}-amd64.nexe` (unstripped) and `*-stripped.nexe`. A 
 python3 package_mod.py <version>        # e.g. 0.7 -> build/mod-anarchy_0.7.dpk
 ```
 
-- **A version number is never reused.** Clients cache paks by name: two different files with the same name break downloads. Already used: 0.1 to 0.6 (0.4 circulated in March without being kept). The script refuses to overwrite an existing `build/mod-anarchy_<version>.dpk`.
+- **A version number is never reused.** Clients cache paks by name: two different files with the same name break downloads. Already used: 0.1 to 0.8 (0.4 circulated in March without being kept). The script refuses to overwrite an existing `build/mod-anarchy_<version>.dpk`.
 - The script checks each nexe against its own sources (`src/<module>` + `src/shared`) and stops on a stale build.
 - It ships the **unstripped** nexe: their symbols are what make crash dumps readable (see "Debugging a server crash").
 - Data is copied from `unvanquished_src.dpkdir/` **only** for the paths listed in `NEW_DATA_DIRS` / `NEW_DATA_FILES` (the per-buildable files come from the `BUILDABLES` list). A new data file must be added there, or it is silently left out of the package.
@@ -150,7 +150,7 @@ Entities are sets of components, code-generated from `src/sgame/entities.yaml` i
 
 - Human passive buildables (crate, container, pillar, plank, brickh, flagh), the Tesla and the human springboard spawn as `DrillEntity`. In `entities.yaml` a Drill requires `Mining`, but `MiningComponent::HandleFinishConstruction` returns early unless the buildable is `BA_H_DRILL` / `BA_A_LEECH`: the passive ones never become `active` and do not mine (only the constructor computes a predicted/current efficiency for them, with no effect on the budget).
 - Alien passive buildables, the alien springboard and the spike trap spawn as `AlienPassiveEntity`.
-- Active behavior is attached in the spawn switch of `sg_buildable.cpp`: Tesla → `Tesla_Think` (zaps aliens in range twice per second, kills are logged as `MOD_REACTOR`), springboards → `HSpringboard_Touch`, spike trap → `SpikeTrap_Touch`.
+- Active behavior is attached in the spawn switch of `sg_buildable.cpp`: Tesla → `Tesla_Think` (see "Tesla" in the gameplay rules), springboards → `HSpringboard_Touch`, spike trap → `SpikeTrap_Touch`.
 
 ### Adding a buildable
 
@@ -183,6 +183,7 @@ Entities are sets of components, code-generated from `src/sgame/entities.yaml` i
 
 - **zOffset:** RCZ models have their base at Z=0 → `zOffset 0`. The crate model is centered on Z=0 → `zOffset 20` (half height). Check the MD3 geometry origin before setting it.
 - **`animation.cfg`:** exactly 16 entries (`BANIM_IDLE1` … `BANIM_DESTROYED_UNPOWERED`), each `firstFrame numFrames loopFrames fps`. The old Tremulous/RCZ 14-entry format causes a parse error. **`sound.cfg`:** 16 entries of `enabled looped`.
+- **Only idle and destroyed entries loop.** `loopFrames` is 0 or equal to `numFrames`; it must be 0 on the one-shot entries (POWERDOWN, POWERUP, ATTACK, SPAWN, PAIN, DESTROY): a looping one-shot never ends, so the client never goes back to the idle animation. A negative `numFrames` plays the frames backwards.
 - **Growth animations:** several alien models go from frame 0 (seed, invisible) to a fully grown last frame. `BANIM_IDLE1` must point at the grown frame and `BANIM_CONSTRUCT` animate from 0:
 
 | Buildable | Frames | BANIM_IDLE1 | BANIM_CONSTRUCT |
@@ -206,6 +207,7 @@ Entities are sets of components, code-generated from `src/sgame/entities.yaml` i
 ## Gameplay rules in code
 
 - **Build points:** `g_BPInitialBudget`, `g_BPInitialBudgetHumans`, `g_BPInitialBudgetAliens`, `g_BPBudgetPerMiner` and the recovery half-life are reset to their code defaults at every map load (`sg_spawn.cpp`, "BP cvars are controlled by the mod"). A value set in `server.cfg` or the console lasts only until the next map. Default initial budget: `DEFAULT_BP_INITIAL_BUDGET` (100) in `src/shared/bg_gameplay.cpp`.
+- **Tesla:** zaps every alien in line of sight within 300u twice per second (`Tesla_Think`, `sg_buildable.cpp`); kills are logged as `MOD_REACTOR`. Damage per zap at point blank comes from `Tesla_ZapDamage()` by class (dretch 30, granger and mantis 25, marauder 10, goon 6, tyrant 5, unknown class 25) and falls to 30% at the edge of the range. Every alien hit gets `SS2_TESLASLOW`: speed ×`TESLA_SLOW_MOD` (0.7) in `PM_CmdScale`, cleared `TESLA_SLOW_TIME` (1 s) after the last zap in `ClientThink_real`. Cost: 10 BP.
 - **Sudden death:** no building after 20 minutes of match time (`level.suddenDeathTime`, `sg_main.cpp`; `G_CanBuild` returns `IBE_TIMELIMIT`). The server command `extend_suddendeath <minutes>` pushes it back.
 
 ## Data files
@@ -247,7 +249,7 @@ Custom icons follow the base game style: white flat silhouette on a transparent 
 ## Known bugs fixed (do not reintroduce)
 
 - **`/pubkey_identify` crash** (also upstream): `Cmd_Pubkey_Identify_f` read `pers.admin` of an unregistered player (null). The `!admin` test comes first in the condition.
-- **Tesla crash when an alien leaves**: `Tesla_Think` hit a disconnected client slot (see "Client slots after a disconnect"). It skips `!target->entity`.
+- **Tesla crash when an alien leaves**: `Tesla_Think` hit a disconnected client slot (see "Client slots after a disconnect"). It now iterates with `ForEntities<AlienClassComponent>`, which never visits such slots.
 - **`tr3` uninitialized** in `G_CanBuild()` caused random `IBE_NOROOM`; removed.
 - **`BG_PositionBuildableRelativeToPlayer` called twice** in `G_CanBuild()`; duplicate removed.
 - **Ghost invisible when stacked**: missing MD5 skeleton (`trap_R_BuildSkeleton()` + `CG_TransformSkeleton()`).
@@ -260,10 +262,12 @@ Custom icons follow the base game style: white flat silhouette on a transparent 
 - **Grass white or one-sided**: missing `cull none` / `alphaFunc GE128`.
 - **Client one-shot animation frozen on its last frame**: after a one-shot ends, `lerpFrame.animationNumber` still holds it; reset it to `BANIM_NONE` before triggering the same animation again (`CG_DecorTrigger`).
 - **Container top / plank / bridge front without texture**: corrupted or missing CRN files (see Textures).
+- **Tesla spark frozen around the ball**: `animation.cfg` held IDLE1 on one frame (14) and made every one-shot entry loop (see the Tesla frame map in the model rules).
 
 ## Ideas not done yet
 
-- Rewrite `Tesla_Think` with `ForEntities<AlienClassComponent>` like `ReactorComponent::Think`: it scans every entity slot twice per second per Tesla.
+- The second stage of the `tesla_main` shader uses `models/tremulous/buildables/overmind/ref2`, which is in the dpkdir but not in `package_mod.py`, nor in the base game paks: the reflection is missing in game.
+- Other `animation.cfg` files (bush, grass, rock, flower, tree) still have looping one-shot entries (POWERDOWN, POWERUP, SPAWN, sometimes PAIN); harmless while those entries show the idle loop or frame.
 - The client stacking loop over all `MAX_GENTITIES` entries may be heavy.
 - Stacking on sloped surfaces (`tr.plane.normal` not vertical) and 3+ levels are untested.
 - Merge upstream 0.56.2 (66 commits, 120 files since 0.56.1).

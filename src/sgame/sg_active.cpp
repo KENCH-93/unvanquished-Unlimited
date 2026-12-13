@@ -2031,6 +2031,12 @@ static void ClientThink_real( gentity_t *self )
 		client->ps.stats[ STAT_STATE2 ] &= ~SS2_LEVEL1SLOW;
 	}
 
+	// unset teslaslow flag if it's time
+	if ( client->lastTeslaSlowTime + TESLA_SLOW_TIME < level.time )
+	{
+		client->ps.stats[ STAT_STATE2 ] &= ~SS2_TESLASLOW;
+	}
+
 	// set up for pmove
 	oldEventSequence = client->ps.eventSequence;
 
